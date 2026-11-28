@@ -330,3 +330,13 @@ def test_require_components_json_parseable(tmp_path: Path) -> None:
     data = json.loads(result.output)
     assert data["verdict"] == "FAIL"
     assert data["no_components"] is True
+
+
+def test_require_components_sarif_parseable(tmp_path: Path) -> None:
+    """SARIF output with --require-components parses and carries no_components."""
+    result = _run(str(tmp_path), "--require-components", "--format", "sarif")
+    assert result.exit_code == EXIT_FAIL
+    doc = json.loads(result.output)
+    props = doc["runs"][0]["properties"]["harnessEval.autonomy"]
+    assert props["verdict"] == "FAIL"
+    assert props["no_components"] is True
