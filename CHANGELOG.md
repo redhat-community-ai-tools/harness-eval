@@ -24,6 +24,11 @@ All notable changes to this project will be documented in this file.
 - `Containerfile` description label includes Codex, Windsurf, Cline and
   fullsend.
 - `pyproject.toml` description aligned with the README.
+- `ToolDiscoverer` base class gains a declarative `source_entries`
+  table; `collect_paths()` and `discover()` are now derived from
+  the same table, eliminating the hand-synced duplication.  Codex,
+  Windsurf and Cursor discoverers are migrated; other discoverers
+  keep their existing overrides (#158).
 - `docs/THREAT_MODEL.md` rewritten around the four commands, the effect axis,
   and the autonomy use case; documents trust assumptions for inline
   suppressions, the baseline file, and the autonomy policy file; removes stale
