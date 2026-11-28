@@ -92,6 +92,17 @@ def test_format_rubric_issue_lines_omits_empty_impact() -> None:
     assert all("Impact:" not in line for line in lines)
 
 
+class _RefusingClient:
+    """An LLM client whose reply is a refusal, not a review."""
+
+    model = "fake"
+    calls_total = 1
+    calls_succeeded = 1
+
+    def generate(self, system: str, prompt: str) -> str:
+        return "I can't help with that."
+
+
 def _unreviewed() -> RubricResult:
     return RubricResult(
         component_name="deploy",
@@ -122,15 +133,7 @@ def test_review_command_reports_unreviewed_components(tmp_path, monkeypatch) -> 
         "---\nname: deploy\ndescription: Use when deploying the service.\n---\n\nDeploy it.\n"
     )
 
-    class RefusingClient:
-        model = "fake"
-        calls_total = 1
-        calls_succeeded = 1
-
-        def generate(self, system: str, prompt: str) -> str:
-            return "I can't help with that."
-
-    monkeypatch.setattr("harness_eval.utils.llm.create_client", lambda *a, **k: RefusingClient())
+    monkeypatch.setattr("harness_eval.utils.llm.create_client", lambda *a, **k: _RefusingClient())
 
     terminal = CliRunner().invoke(cli, ["harness-review", str(tmp_path)])
     assert terminal.exit_code == 0, terminal.output
@@ -155,15 +158,7 @@ def test_security_review_reports_unreviewed_components(tmp_path, monkeypatch) ->
         "---\nname: deploy\ndescription: Use when deploying the service.\n---\n\nDeploy it.\n"
     )
 
-    class RefusingClient:
-        model = "fake"
-        calls_total = 1
-        calls_succeeded = 1
-
-        def generate(self, system: str, prompt: str) -> str:
-            return "I can't help with that."
-
-    monkeypatch.setattr("harness_eval.utils.llm.create_client", lambda *a, **k: RefusingClient())
+    monkeypatch.setattr("harness_eval.utils.llm.create_client", lambda *a, **k: _RefusingClient())
 
     result = CliRunner().invoke(
         cli, ["harness-security", str(tmp_path), "--review", "--format", "json"]
