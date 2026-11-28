@@ -1,5 +1,7 @@
-# Default: both maintainers must review
-* @Benkapner @csoceanu
+# Default owner. The second maintainer is requested only on the
+# release-critical files below, so routine and agent-opened pull requests
+# do not send them a review request each time.
+* @Benkapner
 
 # Release-critical files require both maintainers
 pyproject.toml @Benkapner @csoceanu
