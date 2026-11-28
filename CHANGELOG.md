@@ -37,7 +37,7 @@ All notable changes to this project will be documented in this file.
   a markdown file.
 
 ### Added
-- Declared `tools=("claude",)` in `RuleMeta` for 14 rules that guard
+- Declared `tools=("claude",)` in `RuleMeta` for 13 rules that guard
   on `source_tool != "claude"` at runtime. The engine now skips them
   for non-Claude components via `RuleMeta.tools` (#138).
 - `docs/rules-reference.md` now includes a rule × tool applicability

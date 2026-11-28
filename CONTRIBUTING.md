@@ -125,7 +125,8 @@ Add your class to `src/harness_eval/inspection/rules/__init__.py`:
 ### 4. Update the counts
 
 Run `uv run scripts/gen_rules_reference.py` (effect, tier and scope tables, the
-autonomy rule table, and the discovery table), then update the rule count in all files that reference it:
+autonomy rule table, the tool applicability matrix, and the discovery table),
+then update the rule count in all files that reference it:
 - `README.md` (the badge, the intro, and the "Inspection rules" section)
 - `CLAUDE.md` (the project structure line mentioning rule count)
 - `skills/lint/SKILL.md` (the description field)

@@ -100,8 +100,8 @@ def render_discovery_table() -> str:
 
 
 # Tools used in the rule × tool matrix, in display order.
-_TOOL_MATRIX_TOOLS = ["claude", "cursor", "windsurf", "copilot", "gemini", "opencode", "codex"]
-_TOOL_ABBREVS = {
+TOOL_MATRIX_TOOLS = ["claude", "cursor", "windsurf", "copilot", "gemini", "opencode", "codex"]
+TOOL_ABBREVS = {
     "claude": "CC",
     "cursor": "CU",
     "windsurf": "WS",
@@ -119,13 +119,13 @@ def render_tool_matrix() -> str:
            ``tools`` is ``None`` meaning all tools)
     - —  = rule does not apply (tool not listed in ``RuleMeta.tools``)
     """
-    abbrevs = [_TOOL_ABBREVS[t] for t in _TOOL_MATRIX_TOOLS]
+    abbrevs = [TOOL_ABBREVS[t] for t in TOOL_MATRIX_TOOLS]
     header = "| Rule | " + " | ".join(abbrevs) + " |"
     sep = "|------|" + "|".join("----" for _ in abbrevs) + "|"
     rows = [header, sep]
     for r in sorted(get_all_rules(), key=lambda x: x.meta.id):
         cells = []
-        for tool in _TOOL_MATRIX_TOOLS:
+        for tool in TOOL_MATRIX_TOOLS:
             if r.meta.tools is None or tool in r.meta.tools:
                 cells.append(" ✓ ")
             else:
