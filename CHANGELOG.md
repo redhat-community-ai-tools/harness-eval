@@ -79,6 +79,15 @@ All notable changes to this project will be documented in this file.
   `hooks/event-name-near-miss` now produce auto-fix suggestions. Running
   `harness-lint --fix` corrects misspelt frontmatter keys, wrong-cased tool
   names, and near-miss hook event names in place.
+- Declared `tools=("claude",)` in `RuleMeta` for 13 rules that guard
+  on `source_tool != "claude"` at runtime. The engine now skips them
+  for non-Claude components via `RuleMeta.tools` (#138).
+- `docs/rules-reference.md` now includes a rule × tool applicability
+  matrix generated from `RuleMeta.tools` by
+  `scripts/gen_rules_reference.py` (#138).
+- CI test (`test_source_tool_metadata.py`) that fails when a rule body
+  guards on `source_tool` but its metadata does not declare `tools`
+  (#138).
 - `security/mcp-tool-poisoning` reports invisible Unicode tag characters
   (U+E0001, U+E0020..U+E007F), the "ASCII smuggling" encoding that carries
   readable text to the model without rendering anything.
