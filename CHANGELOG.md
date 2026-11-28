@@ -49,6 +49,10 @@ All notable changes to this project will be documented in this file.
 - `security/mcp-tool-poisoning` reports invisible Unicode tag characters
   (U+E0001, U+E0020..U+E007F), the "ASCII smuggling" encoding that carries
   readable text to the model without rendering anything.
+- `.containerignore` to exclude tests, docs, CI configuration, caches,
+  and virtualenvs from the container image build context (#141).
+- Renovate `packageRules` entry for the `dockerfile` manager with
+  `pinDigests: true` so the base image digest is kept current (#141).
 - JSON and SARIF findings retain `message_id`, `rule_effect` and the known
   `source_tool`. Single-file lint JSON also retains file and line locations.
   Rule effect is reported separately from severity, not as an execution verdict.
