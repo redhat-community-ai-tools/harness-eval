@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- SARIF output test for `--require-components` flag in `harness-autonomy`,
+  verifying the `no_components` property is correctly set in the SARIF
+  output path (#213).
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed
