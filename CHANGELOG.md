@@ -10,8 +10,7 @@ All notable changes to this project will be documented in this file.
   `scripts/`, `references/` or `assets/`, is still an error (`broken_ref`). Any
   other missing path-shaped string is a warning (`unverified_ref`) that a
   severity preset cannot raise: the skill may write it at run time
-  (`output/score.json`) or only probe for it. On agent-eval-harness this turns
-  7 errors, 6 of them false, into 1 error and 6 warnings.
+  (`output/score.json`) or only probe for it.
 - `CLAUDE.md` "Before committing" section now includes
   `uv run scripts/sync_commands.py --check` so agents and developers
   catch command-sync issues locally instead of waiting for CI (#178).
