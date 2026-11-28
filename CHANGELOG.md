@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - `CONTRIBUTING.md` replaces duplicated CI check commands with a
   cross-reference to `CLAUDE.md#before-committing`, making `CLAUDE.md` the
   single source of truth for harness gate commands.
+- Documentation (`README.md`, `docs/INSTALL.md`) now references the
+  composite GitHub Action at `@v8.0.1` instead of the floating `@main`
+  tag, and notes that pinning by commit SHA is the strictest option
+  for checks that feed auto-merge decisions (#144).
 - `Containerfile` description label includes Codex, Windsurf, Cline and
   fullsend.
 - `pyproject.toml` description aligned with the README.
