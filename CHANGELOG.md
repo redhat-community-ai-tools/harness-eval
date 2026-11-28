@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-11-28
+
 ### Changed
 - `content/broken-references` separates a broken reference from an unverified
   one. A missing markdown link target, or a missing path under the skill's own
