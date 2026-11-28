@@ -37,6 +37,11 @@ All notable changes to this project will be documented in this file.
   a markdown file.
 
 ### Added
+- `CLAUDE.md` convention: CLI commands with `--format json` or `--format sarif` must not print free-form text to stdout; all user-facing messages must be gated behind `fmt == "terminal"` or sent to stderr.
+- `CLAUDE.md` convention: heavy dependencies (`numpy`, `scipy`, `scikit-learn`)
+  must use function-level lazy imports, not module-level (#182).
+- README discovery table is now auto-generated from discoverer metadata
+  via `scripts/gen_rules_reference.py` and checked in CI.
 - Inline suppression in YAML and TOML files via
   `# evaluator-ignore: rule/id` (file-wide) and
   `# evaluator-ignore-next-line: rule/id` (next line).  Comment
@@ -44,11 +49,6 @@ All notable changes to this project will be documented in this file.
   a `#` inside a quoted string is not treated as a comment.
   `block`-effect rules remain immune, matching the HTML-comment
   behaviour (#160).
-- `CLAUDE.md` convention: CLI commands with `--format json` or `--format sarif` must not print free-form text to stdout; all user-facing messages must be gated behind `fmt == "terminal"` or sent to stderr.
-- `CLAUDE.md` convention: heavy dependencies (`numpy`, `scipy`, `scikit-learn`)
-  must use function-level lazy imports, not module-level (#182).
-- README discovery table is now auto-generated from discoverer metadata
-  via `scripts/gen_rules_reference.py` and checked in CI.
 - `frontmatter/near-miss-key`, `frontmatter/allowed-tools-case`, and
   `hooks/event-name-near-miss` now produce auto-fix suggestions. Running
   `harness-lint --fix` corrects misspelt frontmatter keys, wrong-cased tool
