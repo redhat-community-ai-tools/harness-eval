@@ -50,6 +50,10 @@ All notable changes to this project will be documented in this file.
 - `CLAUDE.md` convention: CLI commands with `--format json` or `--format sarif` must not print free-form text to stdout; all user-facing messages must be gated behind `fmt == "terminal"` or sent to stderr.
 - `CLAUDE.md` convention: heavy dependencies (`numpy`, `scipy`, `scikit-learn`)
   must use function-level lazy imports, not module-level (#182).
+- `harness-autonomy --require-components`: a scan that discovers zero
+  components returns verdict FAIL (exit 1) instead of PASS, so a merge
+  policy can distinguish "nothing was evaluated" from "everything
+  evaluated is fine" (#157).
 - README discovery table is now auto-generated from discoverer metadata
   via `scripts/gen_rules_reference.py` and checked in CI.
 - `frontmatter/near-miss-key`, `frontmatter/allowed-tools-case`, and
