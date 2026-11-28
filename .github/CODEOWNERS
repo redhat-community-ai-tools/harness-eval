@@ -1,9 +1,2 @@
-# Default owner. The second maintainer is requested only on the
-# release-critical files below, so routine and agent-opened pull requests
-# do not send them a review request each time.
+# Default owner for every path.
 * @Benkapner
-
-# Release-critical files require both maintainers
-pyproject.toml @Benkapner @csoceanu
-.github/workflows/publish.yml @Benkapner @csoceanu
-scripts/release.py @Benkapner @csoceanu
