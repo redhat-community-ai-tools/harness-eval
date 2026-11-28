@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
+from pathlib import PurePath
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +25,14 @@ def _find_hash_comment(line: str) -> int:
     Backslash escapes are honoured inside double-quoted strings (YAML and
     TOML basic strings).  Single-quoted strings use no backslash escaping
     in either format.
+
+    **Limitation:** this function processes each line in isolation.  It has
+    no awareness of YAML block scalar context (``|`` or ``>``) or TOML
+    multi-line basic/literal strings (triple-quoted).  A ``#`` on a
+    continuation line inside such constructs would be treated as a comment
+    start.  Practical impact is very low: the ``evaluator-ignore`` pattern
+    is highly specific and unlikely to appear in block-scalar or
+    triple-quoted content by accident.
     """
     in_single = False
     in_double = False
@@ -71,7 +79,7 @@ def parse_suppressions(
     lines = raw_content.split("\n")
     unknown_ids: list[str] = []
 
-    ext = os.path.splitext(file_path)[1].lower() if file_path else ""
+    ext = PurePath(file_path).suffix.lower() if file_path else ""
     use_hash = ext in _HASH_COMMENT_EXTENSIONS
 
     for i, line in enumerate(lines):
@@ -88,9 +96,9 @@ def parse_suppressions(
                 unknown_ids.extend(rule_ids)
                 continue
 
-            next_match = _HASH_NEXT_LINE_RE.match(comment_text)
-            if next_match:
-                rule_ids = _extract_rule_ids(next_match)
+            next_line_match = _HASH_NEXT_LINE_RE.match(comment_text)
+            if next_line_match:
+                rule_ids = _extract_rule_ids(next_line_match)
                 target_line = i + 2  # 1-indexed, next line
                 suppressions.setdefault(target_line, set()).update(rule_ids)
                 unknown_ids.extend(rule_ids)

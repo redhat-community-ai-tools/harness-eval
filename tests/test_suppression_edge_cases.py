@@ -144,6 +144,15 @@ class TestHashCommentSuppressions:
         sups = parse_suppressions(content, file_path="config.toml")
         assert sups[None] == {"rule-a", "rule-b", "rule-c"}
 
+    # -- Escaped quotes -------------------------------------------------------
+
+    def test_yaml_escaped_double_quote_does_not_close_string(self) -> None:
+        """A backslash-escaped quote inside a double-quoted string must not
+        end the string, so the ``#`` after it is still inside the value."""
+        content = 'key: "has \\" escaped # evaluator-ignore: rule/id"\n'
+        sups = parse_suppressions(content, file_path="test.yaml")
+        assert sups == {}
+
     # -- HTML comments do NOT work in YAML/TOML -------------------------------
 
     def test_html_comment_not_recognised_in_yaml(self) -> None:
