@@ -8,6 +8,7 @@ import tomllib
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from harness_eval.core.types import (
     ComponentScope,
@@ -121,50 +122,29 @@ def _toml_top_level_keys(filepath: Path) -> set[str]:
     return set(data.keys()) if isinstance(data, dict) else set()
 
 
+#: Valid values for :attr:`SourceEntry.name_mode`.
+NameMode = Literal["stem", "parent", "literal", "literal_or_relative"]
+
+_VALID_NAME_MODES: frozenset[str] = frozenset(("stem", "parent", "literal", "literal_or_relative"))
+
+
 @dataclass(frozen=True)
 class SourceEntry:
-    """One row in a discoverer's declarative source table.
+    """One row in a discoverer's declarative source table."""
 
-    Attributes
-    ----------
-    pattern:
-        Relative path or glob (e.g. ``".cursor/rules/*.mdc"``).
-    component_type:
-        The :class:`ComponentType` for discovered components.
-    recursive:
-        When True, also search nested project directories via
-        :func:`_recursive_glob`.
-    deep:
-        When True, use ``rglob`` instead of ``glob`` within the target
-        directory.  Useful for rules directories that may contain
-        subdirectories.
-    source_tool:
-        Override for the discoverer's :attr:`~ToolDiscoverer.source_tool`.
-        ``None`` uses the discoverer's default.
-    name_mode:
-        How to compute the component name from the matched file:
-
-        ``"stem"``
-            ``f.stem`` — default for rules, commands.
-        ``"parent"``
-            ``f.parent.name`` — for skills (directory name is the name).
-        ``"literal"``
-            Use the fixed value in *name_literal*.
-        ``"literal_or_relative"``
-            Use *name_literal* for root-level matches, the relative path
-            for nested matches found via recursive scan.
-    name_literal:
-        Fixed name for ``name_mode="literal"`` or the root-level fallback
-        for ``name_mode="literal_or_relative"``.
-    """
-
-    pattern: str
+    pattern: str  # relative path or glob (e.g. ".cursor/rules/*.mdc")
     component_type: ComponentType
-    recursive: bool = False
-    deep: bool = False
-    source_tool: str | None = None
-    name_mode: str = "stem"
-    name_literal: str | None = None
+    recursive: bool = False  # also search nested dirs via _recursive_glob
+    deep: bool = False  # use rglob instead of glob within target dir
+    source_tool: str | None = None  # override discoverer's default source_tool
+    name_mode: NameMode = "stem"  # how to derive the component name
+    name_literal: str | None = None  # fixed name for "literal" / "literal_or_relative"
+
+    def __post_init__(self) -> None:
+        if self.name_mode not in _VALID_NAME_MODES:
+            raise ValueError(
+                f"Invalid name_mode {self.name_mode!r}; expected one of {sorted(_VALID_NAME_MODES)}"
+            )
 
 
 def _has_glob(pattern: str) -> bool:
@@ -271,6 +251,7 @@ class ToolDiscoverer(ABC):
     ) -> list[Path]:
         """Return files matching one :class:`SourceEntry`."""
         paths: list[Path] = []
+        seen: set[str] = set()
         pattern = entry.pattern
         if _has_glob(pattern):
             dir_part, glob_part = _split_at_glob(pattern)
@@ -279,13 +260,17 @@ class ToolDiscoverer(ABC):
                 fn = dir_path.rglob if entry.deep else dir_path.glob
                 for f in sorted(fn(glob_part)):
                     if f.is_file() and not _is_excluded_path(f, root):
+                        seen.add(str(f.resolve()))
                         paths.append(f)
         else:
             filepath = root / pattern
             if filepath.is_file():
+                seen.add(str(filepath.resolve()))
                 paths.append(filepath)
         if entry.recursive and recursive:
-            paths.extend(_recursive_glob(root, pattern))
+            for f in _recursive_glob(root, pattern):
+                if str(f.resolve()) not in seen:
+                    paths.append(f)
         return paths
 
     def _entry_name(self, f: Path, root: Path, entry: SourceEntry) -> str:

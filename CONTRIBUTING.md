@@ -178,8 +178,17 @@ Create `src/harness_eval/core/discoverers/my_tool.py` that subclasses `ToolDisco
 - `source_tool` (short identifier for `ParsedComponent.source_tool`, e.g., "mytool")
 - `discovery_summary` (recommended; backtick-quoted paths this discoverer checks, used to auto-generate the README discovery table; defaults to empty string if not overridden)
 - `detect(root)` (return True if the tool's files exist)
-- `discover(root)` (return list of `ParsedComponent` objects)
-- `collect_paths(root)` (return every file path the discoverer reads)
+- `source_entries` (preferred; a tuple of `SourceEntry` rows that
+  declare the files this discoverer handles — the base class derives
+  both `discover()` and `collect_paths()` from this table
+  automatically)
+
+For cases the declarative table cannot express (e.g. a file that
+produces multiple component types, or user-config-dir lookups),
+override the `_extra_collect_paths()` and `_extra_discover()` hooks.
+
+If the declarative table is insufficient for the entire discoverer,
+override `discover(root)` and `collect_paths(root)` directly instead.
 
 Use `parse_file()` from `base.py` to create components. Map files to existing `ComponentType` values (SKILL, COMMAND, AGENT, CLAUDE_MD, HOOKS, MCP_CONFIG).
 
@@ -189,14 +198,19 @@ Add your class to `src/harness_eval/core/discoverers/registry.py` in the `DISCOV
 
 ### 3. Add discovery paths
 
-Add the tool's paths to its `discover()` and `collect_paths()` methods. Fingerprints, watch mode,
-and scan limits all consume the shared inventory in `src/harness_eval/core/inventory.py`; there is
-no separate fingerprint pattern list to maintain.
+Add the tool's file paths as `SourceEntry` rows in the `source_entries`
+property. The declarative table drives both `discover()` and
+`collect_paths()`, so the collect/discover superset invariant is
+enforced by construction. Fingerprints, watch mode, and scan limits all
+consume the shared inventory in `src/harness_eval/core/inventory.py`;
+there is no separate fingerprint pattern list to maintain.
 
-`collect_paths()` must be a **superset** of the files `discover()` returns components for. A file
-that discovery reads but the inventory omits is read without counting against the scan limits, and
-editing it does not change the setup fingerprint. `test_inventory_covers_every_component` fails if
-the two drift apart.
+If the discoverer overrides `discover()` and `collect_paths()` directly
+instead, `collect_paths()` must be a **superset** of the files
+`discover()` returns components for. A file that discovery reads but
+the inventory omits is read without counting against the scan limits,
+and editing it does not change the setup fingerprint.
+`test_inventory_covers_every_component` fails if the two drift apart.
 
 ### 4. Add test fixtures
 
