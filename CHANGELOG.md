@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- `CLAUDE.md` conventions now document a preference for `pathlib`
+  (`Path`, `PurePath`) over `os.path` for path operations (#214).
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed
