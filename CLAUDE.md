@@ -63,6 +63,9 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
 - LLM prompts live in `src/harness_eval/rubric/prompts/` as markdown files, not inline strings
 - Every rule declares `effect` (block/policy/signal/advice) and `tier`; commands select rules from those two fields (`config/presets.py`), never from hand lists. A rule that applies to several component types uses a tuple `target_type`.
 - YARA and CVE rules only run in `harness-security`, never in lint, gate or autonomy
+- Prefer `pathlib` (`Path`, `PurePath`) over `os.path` for path operations
+  (suffix, stem, parent, joining). The `os.path` module should only appear
+  in legacy code or when pathlib lacks an equivalent.
 - Rules that resolve file paths from user content must use `safe_join()` from `utils.paths` to prevent path traversal; never join untrusted paths with raw `/` or `Path()`
 - CLI commands that support `--format json` or `--format sarif` must not print free-form text to stdout in those modes. All user-facing messages (hints, summaries, progress) go to stderr or are gated behind `fmt == "terminal"`. Structured output formats must be a single valid JSON or SARIF document parseable by `json.load()`. When adding CLI output, verify structured formats remain parseable (see `TestLintJsonOutputParseable` for the pattern).
 - Security detection rules in `src/harness_eval/inspection/rules/security/` intentionally contain attack signatures (suspicious paths, bidi characters, URL calls, shell patterns) as part of their detection logic. When writing or modifying these rules, add inline `# nosec BXXX` annotations (with a brief comment) on any line bandit would flag. Use the specific rule ID (e.g., `B108`, `B310`, `B603`) rather than a bare `# nosec`. Run `bandit -r src/` locally to verify no unannotated findings remain.
