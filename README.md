@@ -126,7 +126,7 @@ should have:
 A minimal wiring, as a GitHub Actions step:
 
 ```yaml
-- uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.0.1
+- uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.1.0
   with:
     autonomy-policy: .harness-eval/autonomy-policy.yaml   # optional
     autonomy-allow-review: "false"   # REVIEW_REQUIRED fails the step; set "true" to let a human gate it instead
