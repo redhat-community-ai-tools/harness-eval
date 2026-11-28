@@ -56,6 +56,13 @@ All notable changes to this project will be documented in this file.
   evaluated is fine" (#157).
 - README discovery table is now auto-generated from discoverer metadata
   via `scripts/gen_rules_reference.py` and checked in CI.
+- Inline suppression in YAML and TOML files via
+  `# evaluator-ignore: rule/id` (file-wide) and
+  `# evaluator-ignore-next-line: rule/id` (next line).  Comment
+  syntax is chosen by file extension (`.yaml`, `.yml`, `.toml`);
+  a `#` inside a quoted string is not treated as a comment.
+  `block`-effect rules remain immune, matching the HTML-comment
+  behaviour (#160).
 - `frontmatter/near-miss-key`, `frontmatter/allowed-tools-case`, and
   `hooks/event-name-near-miss` now produce auto-fix suggestions. Running
   `harness-lint --fix` corrects misspelt frontmatter keys, wrong-cased tool

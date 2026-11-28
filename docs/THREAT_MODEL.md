@@ -88,7 +88,12 @@ trust assumption about who may edit the file:
 
 `<!-- evaluator-ignore: rule/id -->` (file-wide) and
 `<!-- evaluator-ignore-next-line: rule/id -->` (single line) suppress findings
-in the file where they appear. Because the suppression lives inside the scanned
+in the file where they appear. In YAML and TOML files (which have no HTML
+comments), the hash-comment form is used instead:
+`# evaluator-ignore: rule/id` and `# evaluator-ignore-next-line: rule/id`.
+The comment syntax is chosen by file extension (`.yaml`, `.yml`, `.toml`).
+
+Because the suppression lives inside the scanned
 file, anyone who can edit that file can write one, so what it may waive is
 restricted:
 
