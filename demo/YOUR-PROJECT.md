@@ -4,8 +4,9 @@ This guide shows how to scan your own work. It uses the same two commands as
 the demo: `harness-lint` and `harness-security`. Both are deterministic: no
 API key, no network, and nothing from your project is executed.
 
-If you have not installed the tool yet, see step 2 of [README.md](README.md).
-With pip, leave out the `uvx` at the start of every command.
+If you have not installed the tool yet, see step 2 of [README.md](README.md):
+it explains how to get `uv`, or how to use pip instead. With pip, every
+command below starts with `harness-eval` instead of `uvx harness-eval`.
 
 ## Scan a whole project
 

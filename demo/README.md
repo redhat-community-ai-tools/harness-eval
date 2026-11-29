@@ -20,7 +20,8 @@ uvx harness-eval harness-security skills/quick-setup
 ```
 
 You should see `Risk Assessment: UNSAFE` and 4 errors. Then continue with step 3
-below. If `uvx` is not found, see step 2 first.
+below. If `uvx` is not found, step 2 shows how to install uv in one line, or
+how to use pip instead.
 
 ## 1. Get the demo
 
@@ -37,25 +38,71 @@ it and open the `demo` folder in a terminal.
 
 ## 2. Get the tool
 
-Pick one. Both give the same results.
+There are two ways. Both give the same results. Use the first one if you can.
 
-**With uv (recommended).** Nothing to install; `uvx` fetches the tool and a
-matching Python on first use.
+### Option A: uv (recommended)
+
+`uvx` downloads harness-eval and a matching Python the first time you use it.
+You install nothing else. Check whether you have it:
 
 ```bash
 uvx harness-eval --version
 ```
 
-If `uvx` is not found, install uv first: see
-[docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/).
+If you see `harness-eval, version 8.1.0` or newer, you are ready. Go to step 3.
 
-**With pip.** Needs Python 3.11 or newer.
+If you see `command not found` (or `not recognized` on Windows), install uv
+with one line.
+
+macOS or Linux:
 
 ```bash
-pip install harness-eval
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-With pip, leave out the `uvx` at the start of every command below.
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Then close the terminal, open a new one (so it finds `uvx`), go back to the
+`demo` folder and run the check again. Other ways to install uv, such as
+Homebrew, are listed at
+[docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+### Option B: pip
+
+Use this if you cannot install uv. It needs Python 3.11 or newer. Check your
+version:
+
+```bash
+python3 --version
+```
+
+On Windows, type `python` instead of `python3`. If the version is 3.11 or
+higher, install the tool:
+
+```bash
+python3 -m pip install harness-eval
+```
+
+Then check it:
+
+```bash
+harness-eval --version
+```
+
+With pip, every command in this guide starts with `harness-eval` instead of
+`uvx harness-eval`. For example:
+
+| With uv | With pip |
+|---|---|
+| `uvx harness-eval harness-security skills/quick-setup` | `harness-eval harness-security skills/quick-setup` |
+| `uvx harness-eval harness-lint setups/01-clean` | `harness-eval harness-lint setups/01-clean` |
+
+If pip installs the tool but `harness-eval` is `command not found`, the folder
+pip installs scripts into is not on your PATH. Use Option A instead.
 
 ## 3. Scan one skill
 
