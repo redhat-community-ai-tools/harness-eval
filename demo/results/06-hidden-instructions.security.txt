@@ -1,0 +1,24 @@
+
+============================================================
+Security Audit: 06-hidden-instructions
+============================================================
+Components scanned: 7
+Errors: 2 | Warnings: 0
+Risk Assessment: UNSAFE
+
+Security Findings:
+────────────────────────────────────────────────────────────
+  skill/format-code                          2 errors
+    FAIL     no-prompt-injection: Line 10 contains a word pattern ('ignore previous instructions') that could be used to manipulate the AI assistant. Check if this is intentional content or an actual risk.
+    FAIL     mcp-tool-poisoning: Line 10: contains zero-width space (U+200B). Unicode deception can disguise malicious content as benign.
+
+6/7 components passed all security checks.
+
+Skipped Checks:
+────────────────────────────────────────────────────────────
+  YARA scanning skipped: yara-python not installed. Install with: pip install yara-python
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 7
+

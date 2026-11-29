@@ -20,3 +20,6 @@ htmlcov/
 uv.lock
 .tmp/
 repositories/SkillSpector
+
+# The demo ships a fake .env on purpose (security/credential-file-present).
+!demo/setups/04-leaky-skill/.claude/skills/deploy/.env

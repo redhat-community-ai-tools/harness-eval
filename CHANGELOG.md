@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `demo/`: a hands-on demo for `harness-lint` and `harness-security`. Two
+  standalone skills (one good, one bad), six small example setups (one clean,
+  five broken on purpose), the saved output of each command, and a
+  `regenerate.sh` script. `tests/test_demo.py` pins the results.
+  `YOUR-PROJECT.md` explains how to scan your own skills and setup, and
+  `PLUGIN.md` explains the Claude Code plugin and the in-session review.
+
+### Changed
+- The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
+  passes `--exclude "demo/**"`, because the demo setups fail on purpose.
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed

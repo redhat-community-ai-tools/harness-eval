@@ -1,0 +1,83 @@
+============================================================
+Setup Assessment: 02-silent-typos
+============================================================
+Detected tools: Claude Code
+Components: 5
+Total tokens: 343
+
+Summary: 3 errors, 2 warnings (3 auto-fixable)
+Top issues:
+  1. [ERROR] frontmatter/near-miss-key in setups/02-silent-typos/.claude/skills/pr-review/SKILL.md:3
+  2. [ERROR] hooks/event-name-near-miss in setups/02-silent-typos/.claude/settings.json:3
+  3. [ERROR] frontmatter/near-miss-key in setups/02-silent-typos/.claude/skills/pr-review/SKILL.md:4
+
+Legend:
+────────────────────────────────────────────────────────────
+  PASS     Rule checked, no issues found
+  FAIL     Rule checked, error found (must fix)
+  WARNING  Rule checked, potential issue (should review)
+  SKIP     Check was skipped (missing dependency or N/A)
+
+Token Budget:
+────────────────────────────────────────────────────────────
+  Always-loaded (CLAUDE.md, hooks): 96 tokens (28%)
+  On-demand (skills, commands, agents): 247 tokens (72%)
+  By type:
+    skill           210 tokens (61%)
+    claude_md        49 tokens (14%)
+    hooks            47 tokens (14%)
+    mcp_config       37 tokens (11%)
+
+Trigger Analysis:
+────────────────────────────────────────────────────────────
+  1/2 skills have descriptions
+
+Inspection Results:
+────────────────────────────────────────────────────────────
+  6 components inspected, 3 errors, 2 warnings
+
+  Skills (2)
+  ────────────────────────────────────────────────────────
+    pr-review                                2 errors, 1 warning
+        WARNING  description-required: Field 'description' is missing: the Agent Skills specification requires it. Claude Code falls back to the first paragraph of the body to decide when to use the skill; spec-conformant consumers may reject the skill.
+                 Fix: Add a 'description' field to the frontmatter.
+        FAIL     near-miss-key: Frontmatter key 'Description' is not read by Claude Code; it is ignored. Did you mean 'description'?
+                 Fix: Rename the key to the spelling the client documents.
+        FAIL     near-miss-key: Frontmatter key 'allowed_tools' is not read by Claude Code; it is ignored. Did you mean 'allowed-tools'?
+                 Fix: Rename the key to the spelling the client documents.
+    release-notes                            PASS (39 rules)
+      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case
+
+  Hooks (1)
+  ────────────────────────────────────────────────────────
+    hooks                                    1 error, 1 warning
+        WARNING  matcher-matches-no-tool: Matcher 'bash' matches no tool -- tool matchers are case-sensitive; did you mean 'Bash'?
+                 Fix: Fix the matcher pattern to match a valid tool name.
+        FAIL     event-name-near-miss: Hook event 'preToolUse' is not a Claude Code event; the hooks under it never run. Did you mean 'PreToolUse'?
+                 Fix: Rename the event key to the exact Claude Code event name.
+
+  CLAUDE.md (1)
+  ────────────────────────────────────────────────────────
+    CLAUDE.md                                PASS (3 rules)
+      checked: skill-duplication, mcp-tool-poisoning, include-exists
+
+  MCP Configs (1)
+  ────────────────────────────────────────────────────────
+    .mcp.json                                PASS (8 rules)
+      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file
+
+  uncategorized (1)
+  ────────────────────────────────────────────────────────
+    block-rm                                 PASS (11 rules)
+      checked: no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, mcp-tool-poisoning, coercive-override, stealth-persistence, prompt-exfiltration, memory-write-unscoped, unbounded-delegation
+
+Uncategorized Files (security-only rules applied):
+────────────────────────────────────────────────────────────
+  .claude/hooks/block-rm.sh
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 6 | Rules: 119
+Fingerprint: 0076af206627 | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
+
+3 of 5 findings are auto-fixable. Run with --fix to apply.
