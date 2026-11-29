@@ -19,6 +19,7 @@ Run:
 ```bash
 harness-eval harness-autonomy .                     # decidable checks for auto-merge; exit 0 PASS, 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error
 harness-eval harness-autonomy . --policy policy.yaml --format json   # with a trusted policy file; JSON carries coverage + evidence
+harness-eval harness-autonomy . --since origin/main # only findings added since a git ref decide the verdict
 harness-eval harness-lint .                         # quality lint: advice rules + system analysis
 harness-eval harness-lint . --all                   # every one of the 93 rules
 harness-eval harness-lint . --rules-from-target     # also load YAML from <path>/.harness-eval/rules
@@ -27,6 +28,7 @@ harness-eval harness-lint . --fail-on-error         # exit code 1 on errors (CI 
 harness-eval harness-lint . --fail-on-warning       # exit code 1 on any finding (strict)
 harness-eval harness-lint . --format sarif          # SARIF output for GitHub code scanning
 harness-eval harness-lint . --format json           # JSON output for scripts
+harness-eval harness-lint . --since origin/main     # hide findings that already existed at a git ref
 
 # Resource limits on the agent-setup files a scan reads (all scanning commands)
 harness-eval harness-lint . --max-total-bytes 500000000 --max-files 200000
@@ -37,6 +39,7 @@ harness-eval harness-security .                     # policy + heuristic securit
 harness-eval harness-security . --cve               # add networked OSV vulnerability lookup
 harness-eval harness-security . --review            # security scan + LLM semantic review (requires [llm] extra)
 harness-eval harness-security . --fail-on-warning   # exit code 1 on any security finding
+harness-eval harness-security . --since origin/main # only findings added since a git ref (also on harness-gate)
 harness-eval rules                          # list all 93 rules
 harness-eval rules --effect block           # list the decidable-defect rules
 harness-eval rules --category security      # list security rules only
@@ -57,6 +60,21 @@ never counts. The defaults are 10 MB per file, 250 MB total, 100,000 files, and
 directory depth 50. `harness-autonomy`, `harness-lint`, `harness-gate`, `harness-security`,
 `harness-review`, and `baseline` all accept
 `--max-file-bytes`, `--max-total-bytes`, `--max-files`, and `--max-depth`.
+
+`--since REF` (on `harness-autonomy`, `harness-gate`, `harness-security` and
+`harness-lint`) scans the target a second time as it was at the git ref REF
+and hides the findings that already existed there, matching them by rule, path
+relative to the scan root, and message. REF is resolved with
+`git rev-parse --verify`; its tree is read with `git ls-tree` and
+`git cat-file` into a temporary directory that is removed afterwards, so the
+working tree is untouched and no hook runs. `--exclude` and the scan limits
+apply to both scans. The hidden count is printed and reported as `since` in
+JSON and as `harnessEval.since` in SARIF run properties (`harness-gate` prints
+it to stderr, since its JSON is a bare list; `harness-autonomy` lists the
+findings under `pre_existing` instead of hiding them). It combines with
+`--baseline`, which is applied first, and replaces `--compare` on
+`harness-autonomy`. A target outside a git repository or an unknown ref is a
+usage error (exit 64 on `harness-autonomy`, 2 elsewhere).
 
 `harness-review` and `harness-security --review` need an LLM: `--provider gemini` (`GEMINI_API_KEY`) or `anthropic` (`ANTHROPIC_API_KEY`) with the `[llm]` extra, or `--provider openai` (`OPENAI_API_KEY`, `OPENAI_BASE_URL` or `--base-url`) against OpenAI, Azure OpenAI, vLLM, Ollama, LiteLLM or any other OpenAI-compatible server, with no extra.
 

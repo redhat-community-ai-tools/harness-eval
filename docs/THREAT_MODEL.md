@@ -129,6 +129,24 @@ point in time. A contributor who can edit the baseline file can mark new
 findings as pre-existing. The baseline file should be protected by CODEOWNERS
 or kept outside the scanned tree so that only trusted reviewers can update it.
 
+### `--since REF`
+
+`--since` hides findings that already existed at a git ref. The ref is a
+command-line argument, so it carries the trust of the CI configuration that
+passes it, like `--exclude`. It is resolved once with
+`git rev-parse --verify REF^{commit}` (a ref that starts with `-` is
+rejected), and the tree is copied raw with `git ls-tree` and
+`git cat-file --batch` into a temporary directory: no checkout, no hooks, no
+filter drivers, no shell. Paths go through `safe_join()`, symlinks are kept
+only when they resolve inside the copy, excluded files are never written, and
+a blob over `--max-file-bytes` is replaced by a sparse placeholder of the same
+size so the scan of the ref trips the same limit.
+
+**Trust assumption:** a ref the change under review can move (for example its
+own branch) can make the change's findings look pre-existing. An auto-merge
+policy should pass the protected base, such as `origin/main` or the pull
+request's base SHA.
+
 `--exclude` patterns are command-line flags set by whoever invokes the tool,
 not by the scanned content, so they carry the trust of the CI configuration
 that passes them.
