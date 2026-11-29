@@ -3,7 +3,7 @@ Setup Assessment: 03-messy-skills
 ============================================================
 Detected tools: Claude Code
 Components: 7
-Total tokens: 639
+Total tokens: 721
 
 Summary: 1 error, 5 warnings
 Top issues:
@@ -20,13 +20,13 @@ Legend:
 
 Token Budget:
 ────────────────────────────────────────────────────────────
-  Always-loaded (CLAUDE.md, hooks): 96 tokens (15%)
-  On-demand (skills, commands, agents): 543 tokens (85%)
+  Always-loaded (CLAUDE.md, hooks): 96 tokens (13%)
+  On-demand (skills, commands, agents): 625 tokens (87%)
   By type:
-    skill           506 tokens (79%)
-    claude_md        49 tokens (8%)
+    skill           588 tokens (82%)
+    claude_md        49 tokens (7%)
     hooks            47 tokens (7%)
-    mcp_config       37 tokens (6%)
+    mcp_config       37 tokens (5%)
 
 Trigger Analysis:
 ────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ Inspection Results:
                  Fix: Complete the placeholder text or remove the empty section.
         WARNING  unfinished-content: Line 14: 'TBD' — deferred content wastes tokens
                  Fix: Complete the placeholder text or remove the empty section.
-        WARNING  description-length: Description is ~123 tokens (budget: 100). Descriptions load every session regardless of whether the skill is invoked. Keep descriptions concise; move detail to the body.
+        WARNING  description-length: Description is ~205 tokens (budget: 100). Descriptions load every session regardless of whether the skill is invoked. Keep descriptions concise; move detail to the body.
                  Fix: Move detail from the description to the body section.
     pr-review                                PASS (13 rules)
       checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
@@ -90,4 +90,4 @@ Uncategorized Files (security-only rules applied):
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
 Duration: 0.0s | Components: 8 | Rules: 54
-Fingerprint: cea90dacc27e | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
+Fingerprint: 8f1a4cac812a | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
