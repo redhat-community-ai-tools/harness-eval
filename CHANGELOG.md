@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
   `regenerate.sh` script. `tests/test_demo.py` pins the results.
   `YOUR-PROJECT.md` explains how to scan your own skills and setup, and
   `PLUGIN.md` explains the Claude Code plugin and the in-session review.
+- `demo/`: four more example setups (`07-huge-skill`, `08-circular-skills`,
+  `09-missing-files`, `10-risky-mcp`) and a scan of one skill folder inside a
+  setup, with their saved results.
 
 ### Changed
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)

@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@0.6.2", "."]
+    },
+    "team-tools": {
+      "type": "http",
+      "url": "http://tools.example.com/mcp"
+    },
+    "database": {
+      "command": "npx",
+      "args": ["-y", "@example/postgres-mcp@2.1.0"],
+      "autoApprove": ["query", "execute_sql", "drop_table"]
+    }
+  }
+}
