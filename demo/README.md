@@ -148,6 +148,9 @@ uvx harness-eval harness-lint /path/to/your/project
 uvx harness-eval harness-security /path/to/your/project
 ```
 
+[YOUR-PROJECT.md](YOUR-PROJECT.md) explains how to scan a project, one skill
+or your personal skills, how to read the report, and which options help.
+
 ## What is in this folder
 
 ```
@@ -156,6 +159,8 @@ demo/
   setups/         six small projects: one clean, five broken on purpose
   results/        the saved output of every command above
   regenerate.sh   re-creates results/
+  YOUR-PROJECT.md how to scan your own skills and setup
+  PLUGIN.md       the Claude Code plugin and the written review
 ```
 
 `results/SUMMARY.md` lists every result. Compare your output with the saved
@@ -170,11 +175,5 @@ sh regenerate.sh
 
 ## Using Claude Code?
 
-The same checks are available as a plugin. Inside Claude Code:
-
-```
-/plugin marketplace add redhat-community-ai-tools/harness-eval
-/plugin install harness-eval@harness-eval
-```
-
-Then run `/harness-eval:harness-lint` or `/harness-eval:harness-security`.
+The same checks are available as a plugin, plus a written review of your
+setup that needs no API key. See [PLUGIN.md](PLUGIN.md).
