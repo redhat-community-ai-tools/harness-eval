@@ -164,8 +164,8 @@ demo/
 ```
 
 `results/SUMMARY.md` lists every result. Compare your output with the saved
-file, for example `results/skill-quick-setup.security.txt`. One line differs
-by design: `Duration`.
+file, for example `results/skill-quick-setup.security.txt`. Two values differ
+by design: `Duration` (the run time) and `Revision` (your git commit).
 
 The results were made with harness-eval 8.1.0. To re-create them:
 

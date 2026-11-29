@@ -90,4 +90,4 @@ Uncategorized Files (security-only rules applied):
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
 Duration: 0.0s | Components: 8 | Rules: 54
-Fingerprint: cea90dacc27e | Revision: 237e271096c4 | Rules digest: 4e9ca7bb82e8
+Fingerprint: cea90dacc27e | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8

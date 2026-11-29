@@ -19,8 +19,10 @@ summary=results/SUMMARY.md
   echo "|---|---|---|---|"
 } > "$summary"
 
-# The run time changes on every run; keep the saved files stable.
-stable() { sed -i.bak -e 's/^Duration: [0-9.]*s/Duration: 0.0s/' "$1" && rm -f "$1.bak"; }
+# The run time and the git commit change on every run; keep the saved files stable.
+stable() {
+  sed -i.bak -e 's/^Duration: [0-9.]*s/Duration: 0.0s/' -e 's/Revision: [0-9a-f]*/Revision: (your git commit)/' "$1" && rm -f "$1.bak"
+}
 
 # lint <path> <name> [extra flag]
 lint() {

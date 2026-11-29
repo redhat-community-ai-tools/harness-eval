@@ -40,4 +40,4 @@ Inspection Results:
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
 Duration: 0.0s | Components: 1 | Rules: 13
-Fingerprint: b5ea177ae786 | Revision: 237e271096c4 | Rules digest: 4e9ca7bb82e8
+Fingerprint: b5ea177ae786 | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
