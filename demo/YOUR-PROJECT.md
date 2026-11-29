@@ -49,6 +49,35 @@ uvx harness-eval harness-lint path/to/my-skill
 Use this before you install a skill someone sent you, or before you publish
 one of your own.
 
+The skill does not need to be on your disk yet. Both commands also take a Git
+URL or a zip file, so you can check a skill before you copy it into your
+project:
+
+```bash
+uvx harness-eval harness-security https://github.com/owner/repo
+```
+
+```bash
+uvx harness-eval harness-security https://github.com/owner/repo --subdir skills/my-skill
+```
+
+```bash
+uvx harness-eval harness-security my-skill.zip
+```
+
+```bash
+uvx harness-eval harness-security https://example.com/downloads/my-skill.zip
+```
+
+- A Git URL is cloned (only the latest commit of the default branch). Use
+  `--subdir` to scan one folder inside the repository.
+- A zip can be a file on your disk or an `https://` link that ends in `.zip`.
+  If everything in the zip sits in one folder, that folder is scanned.
+- Only `https://` links work. The tool copies the content into a temporary
+  folder, scans it, and deletes it. It never runs anything it downloaded.
+- The report names the URL or the zip, and file paths start at the folder
+  that was scanned.
+
 ## Scan your personal skills
 
 Your personal skills live in your home folder, not in a project. For Claude
@@ -95,6 +124,7 @@ Each finding has a `Fix:` line that says what to change.
 | `--fail-on-error` | Exits with code 1 when there is an error. Use it in CI or a pre-commit hook. Works on both commands. |
 | `--format json` | Prints the report as JSON, for scripts. Works on both commands. |
 | `--exclude "path/**"` | Skips a folder, for example test fixtures. Works on both commands. |
+| `--subdir path/to/skill` | With a Git URL or a zip, scans only that folder inside it. Works on both commands. |
 
 To see every rule and what it checks:
 

@@ -16,6 +16,15 @@ from harness_eval.cli._helpers import (
     scan_limit_options,
     scan_limits_from,
 )
+from harness_eval.cli._target import (
+    ScanTargetType,
+    is_remote_target,
+    open_target,
+    relabel_evidence,
+    relabel_results,
+    relabel_sarif,
+    subdir_option,
+)
 from harness_eval.core.setup import discover_setup
 from harness_eval.inspection.types import finding_data_field
 from harness_eval.output.metadata import EvalMetadata
@@ -49,7 +58,7 @@ def _inject_fix_counts(
 
 
 @cli.command("harness-lint")
-@click.argument("path", type=click.Path(exists=True))
+@click.argument("path", type=ScanTargetType())
 @click.option(
     "--preset",
     type=click.Choice(["recommended", "strict"]),
@@ -122,6 +131,7 @@ def _inject_fix_counts(
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@subdir_option
 @exclude_option
 @click.option(
     "--rules-from-target",
@@ -147,6 +157,7 @@ def eval_setup_lint(
     enforce: str | None,
     report_card_path: str | None,
     baseline_path: str | None,
+    subdir: str | None,
     exclude: tuple[str, ...],
     max_file_bytes: int,
     max_total_bytes: int,
@@ -155,12 +166,28 @@ def eval_setup_lint(
     rules_from_target: bool,
 ) -> None:
     """Quality lint: advice rules plus system analysis (context budget,
-    triggers, dependencies). No LLM, no network. Exits 0 unless a --fail-on
-    or --enforce flag says otherwise; add --all to run every rule."""
+    triggers, dependencies). No LLM; no network unless PATH is a URL. Exits 0
+    unless a --fail-on or --enforce flag says otherwise; add --all to run
+    every rule.
+
+    \b
+    PATH is a local directory or file, a .zip file, or an https:// URL: a Git
+    repository (shallow clone of the default branch) or a .zip download.
+    Add --subdir to scan one directory inside a URL or zip target."""
     if enforce and (fail_on_error or fail_on_warning):
         raise click.UsageError(
             "--enforce is mutually exclusive with --fail-on-error and --fail-on-warning"
         )
+    if is_remote_target(path):
+        # A fetched copy is deleted after the scan, and its YAML rules are
+        # downloaded content: none of these flags make sense for it.
+        for flag, on in (
+            ("--fix", fix),
+            ("--watch", watch),
+            ("--rules-from-target", rules_from_target),
+        ):
+            if on:
+                raise click.UsageError(f"{flag} works only on a local directory, not on {path}")
 
     if watch:
         from harness_eval.watch import run_watch
@@ -192,15 +219,16 @@ def eval_setup_lint(
     from harness_eval.output.report import format_json, format_terminal
 
     config_rules = lint_rules(preset, everything=everything)
-    target = Path(path)
     limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
+    scan = open_target(path, subdir, limits)
+    target = scan.path
 
     system = None
 
     if target.is_dir():
         setup = discover_setup(
-            name=target.name,
-            path=path,
+            name=scan.setup_name,
+            path=str(target),
             user_config_dir=user_config,
             recursive=recursive,
             exclude=exclude,
@@ -209,8 +237,8 @@ def eval_setup_lint(
         from harness_eval.inspection.engine import build_scan_catalog
         from harness_eval.output.provenance import collect_scan_evidence
 
-        scan_catalog = build_scan_catalog(path, load_target_yaml=rules_from_target)
-        results = inspect_setup(setup, config_rules, catalog=scan_catalog)
+        scan_catalog = build_scan_catalog(str(target), load_target_yaml=rules_from_target)
+        results = relabel_results(inspect_setup(setup, config_rules, catalog=scan_catalog), scan)
 
         baseline_suppressed = 0
         if baseline_path:
@@ -231,15 +259,18 @@ def eval_setup_lint(
             components_scanned=len(results),
             rules_checked=sum(len(r.rules_run) for r in results),
             invocation_source="cli",
-            evidence=collect_scan_evidence(
-                setup,
-                scan_catalog,
-                config_rules,
-                preset=f"{preset}+all" if everything else f"{preset}+advice",
-                target_rules_loaded=rules_from_target,
-                excludes=exclude,
-                baseline_path=baseline_path,
-                baseline_suppressed=baseline_suppressed,
+            evidence=relabel_evidence(
+                collect_scan_evidence(
+                    setup,
+                    scan_catalog,
+                    config_rules,
+                    preset=f"{preset}+all" if everything else f"{preset}+advice",
+                    target_rules_loaded=rules_from_target,
+                    excludes=exclude,
+                    baseline_path=baseline_path,
+                    baseline_suppressed=baseline_suppressed,
+                ),
+                scan,
             ),
         )
     else:
@@ -267,7 +298,10 @@ def eval_setup_lint(
     if fmt == "sarif":
         from harness_eval.output.sarif import format_sarif
 
-        sarif_doc = format_sarif(results, metadata, scan_root=path)
+        # A fetched target's finding paths are already relative to its root;
+        # with no scan_root they are kept as they are.
+        sarif_doc = format_sarif(results, metadata, scan_root=None if scan.is_remote else path)
+        relabel_sarif(sarif_doc, scan)
         run_props = sarif_doc["runs"][0].setdefault("properties", {})
         _inject_fix_counts(
             run_props, fixable_count, total_fixed, files_fixed, applied=fix, sarif=True
