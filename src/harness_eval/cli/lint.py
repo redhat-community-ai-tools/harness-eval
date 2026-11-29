@@ -15,6 +15,8 @@ from harness_eval.cli._helpers import (
     exclude_option,
     scan_limit_options,
     scan_limits_from,
+    show_suppressed_option,
+    suppression_notice,
 )
 from harness_eval.core.setup import discover_setup
 from harness_eval.inspection.types import finding_data_field
@@ -122,6 +124,7 @@ def _inject_fix_counts(
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@show_suppressed_option
 @exclude_option
 @click.option(
     "--rules-from-target",
@@ -147,6 +150,7 @@ def eval_setup_lint(
     enforce: str | None,
     report_card_path: str | None,
     baseline_path: str | None,
+    show_suppressed: bool,
     exclude: tuple[str, ...],
     max_file_bytes: int,
     max_total_bytes: int,
@@ -156,7 +160,9 @@ def eval_setup_lint(
 ) -> None:
     """Quality lint: advice rules plus system analysis (context budget,
     triggers, dependencies). No LLM, no network. Exits 0 unless a --fail-on
-    or --enforce flag says otherwise; add --all to run every rule."""
+    or --enforce flag says otherwise; add --all to run every rule. Findings
+    that evaluator-ignore comments in the scanned files suppressed are
+    counted; --show-suppressed lists them and counts them toward the exit code."""
     if enforce and (fail_on_error or fail_on_warning):
         raise click.UsageError(
             "--enforce is mutually exclusive with --fail-on-error and --fail-on-warning"
@@ -171,6 +177,8 @@ def eval_setup_lint(
             click.echo("Warning: --fail-on-error is ignored in watch mode.", err=True)
         if fail_on_warning:
             click.echo("Warning: --fail-on-warning is ignored in watch mode.", err=True)
+        if show_suppressed:
+            click.echo("Warning: --show-suppressed is ignored in watch mode.", err=True)
         run_watch(
             path=path,
             preset=preset,
@@ -189,6 +197,7 @@ def eval_setup_lint(
     from harness_eval.config.presets import lint_rules
     from harness_eval.inspection.engine import inspect_setup
     from harness_eval.inspection.fixer import apply_fixes
+    from harness_eval.inspection.suppression import include_suppressed, inline_suppressed_count
     from harness_eval.output.report import format_json, format_terminal
 
     config_rules = lint_rules(preset, everything=everything)
@@ -211,6 +220,8 @@ def eval_setup_lint(
 
         scan_catalog = build_scan_catalog(path, load_target_yaml=rules_from_target)
         results = inspect_setup(setup, config_rules, catalog=scan_catalog)
+        if show_suppressed:
+            results = include_suppressed(results)
 
         baseline_suppressed = 0
         if baseline_path:
@@ -240,10 +251,14 @@ def eval_setup_lint(
                 excludes=exclude,
                 baseline_path=baseline_path,
                 baseline_suppressed=baseline_suppressed,
+                inline_suppressed=inline_suppressed_count(results),
+                inline_suppressed_shown=show_suppressed,
             ),
         )
     else:
         results = _inspect_single_file(target, config_rules)
+        if show_suppressed:
+            results = include_suppressed(results)
 
         metadata = EvalMetadata(
             version=EvalMetadata.get_version(),
@@ -253,13 +268,18 @@ def eval_setup_lint(
             invocation_source="cli",
         )
 
+    inline_suppressed = inline_suppressed_count(results)
+    notice = suppression_notice(inline_suppressed, show_suppressed)
+
     # -- Fix computation (shared across both branches) --
     all_findings = [d for r in results for d in r.diagnostics]
-    fixable_count = sum(1 for d in all_findings if d.fix is not None)
+    # A finding listed by --show-suppressed was waived in the file; never auto-fix it.
+    fixable_findings = [d for d in all_findings if d.fix is not None and not d.suppressed]
+    fixable_count = len(fixable_findings)
     total_fixed = 0
     files_fixed = 0
     if fix:
-        fix_results = apply_fixes(all_findings, project_root=Path(path).resolve())
+        fix_results = apply_fixes(fixable_findings, project_root=Path(path).resolve())
         total_fixed = sum(fr.fixes_applied for fr in fix_results)
         files_fixed = sum(1 for fr in fix_results if fr.fixes_applied > 0)
 
@@ -267,7 +287,7 @@ def eval_setup_lint(
     if fmt == "sarif":
         from harness_eval.output.sarif import format_sarif
 
-        sarif_doc = format_sarif(results, metadata, scan_root=path)
+        sarif_doc = format_sarif(results, metadata, scan_root=path, show_suppressed=show_suppressed)
         run_props = sarif_doc["runs"][0].setdefault("properties", {})
         _inject_fix_counts(
             run_props, fixable_count, total_fixed, files_fixed, applied=fix, sarif=True
@@ -304,11 +324,15 @@ def eval_setup_lint(
                 ],
                 "metadata": metadata.to_dict(),
             }
+        data["inline_suppressed"] = inline_suppressed
+        data["show_suppressed"] = show_suppressed
         _inject_fix_counts(data, fixable_count, total_fixed, files_fixed, applied=fix)
         emit_output(json_mod.dumps(data, indent=2), output_path)
     else:
         if system is not None:
-            text = format_terminal(system, results) + "\n" + metadata.format_terminal()
+            text = (
+                format_terminal(system, results, notice=notice) + "\n" + metadata.format_terminal()
+            )
         else:
             total_errors = sum(r.error_count for r in results)
             total_warnings = sum(r.warning_count for r in results)
@@ -318,11 +342,14 @@ def eval_setup_lint(
                     lines_out.append(f"\n{r.target_type}/{r.target_name} ({r.tokens} tokens):")
                     for d in r.diagnostics:
                         icon = "X" if d.severity.value == "error" else "!"
-                        lines_out.append(f"  [{icon}] {d.rule_id}: {d.message}")
+                        tag = " (suppressed)" if d.suppressed else ""
+                        lines_out.append(f"  [{icon}] {d.rule_id}{tag}: {d.message}")
             lines_out.append(
                 f"\n{len(results)} components scanned, "
                 f"{total_errors} errors, {total_warnings} warnings"
             )
+            if notice:
+                lines_out.append(notice)
             lines_out.append(metadata.format_terminal())
             text = "\n".join(lines_out)
         emit_output(text, output_path)

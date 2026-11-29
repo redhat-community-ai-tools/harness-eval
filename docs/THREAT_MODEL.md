@@ -103,17 +103,27 @@ restricted:
   contributor from disabling a gate by adding a comment to the component that
   trips it.
 - **`policy`, `signal` and `advice` rules remain inline-suppressible**, in
-  every command. A suppressed finding is removed from the output, and
-  `harness-autonomy` does not currently list inline suppressions in its
-  coverage block.
+  every command. A suppressed finding is removed from the findings, but it is
+  never silent: `harness-security`, `harness-lint` and `harness-autonomy`
+  print how many findings inline comments suppressed, and carry the count in
+  JSON (`inline_suppressed`; `coverage.inline_suppressed` and
+  `evidence.inline_suppressions` for autonomy) and SARIF
+  (`inlineSuppressed` in the run properties).
+- **`--show-suppressed` reports them anyway.** The suppressed findings are
+  listed, marked `(suppressed)` in the terminal, `"suppressed": true` in JSON
+  and with an `inSource` SARIF suppression, and they count toward
+  `--fail-on-*`, `--enforce strict` and the `harness-autonomy` verdict. A
+  reviewer or CI job that does not trust the scanned files to waive their own
+  findings passes this flag. Without it, exit codes are unchanged.
 
 **Trust assumption:** for non-block rules, an inline suppression is trusted
 when the file is reviewed by a human before merge. In an auto-merge flow
 (ADLC), where changes may land without human review, a contributor could add a
 suppression to hide a policy finding and turn `REVIEW_REQUIRED` into `PASS`.
-Projects using `harness-autonomy` in an auto-merge policy should protect
-instruction files with CODEOWNERS or equivalent review requirements so that
-suppression edits require approval.
+Projects using `harness-autonomy` in an auto-merge policy should either run it
+with `--show-suppressed`, so inline comments cannot change the verdict, or
+protect instruction files with CODEOWNERS or equivalent review requirements so
+that suppression edits require approval.
 
 ### Baseline file
 

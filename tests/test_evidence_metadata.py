@@ -255,6 +255,7 @@ def test_evidence_to_dict_shape() -> None:
         "rules",
         "config",
         "baseline",
+        "inline_suppressions",
         "inventory",
     }
     assert (

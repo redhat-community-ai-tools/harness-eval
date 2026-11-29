@@ -118,8 +118,9 @@ should have:
 
 - **Bound to what was scanned.** The JSON and SARIF output carry `coverage`
   (which rules ran, which did not apply and why, skipped composed layers,
-  baseline suppressions) and `evidence` (setup fingerprint, git revision,
-  digests of the rule catalog, the severity configuration and the policy file).
+  baseline and inline-comment suppressions) and `evidence` (setup fingerprint,
+  git revision, digests of the rule catalog, the severity configuration and
+  the policy file).
   Two runs with the same fingerprint, revision and digests are the same
   evaluation, which is what a policy engine needs to cache or audit a verdict.
 - **Quiet where its facts do not apply.** An agent or skill that a pipeline
@@ -230,6 +231,14 @@ techniques and OWASP / MITRE ATLAS mappings is in
   Removed rule ids keep working as aliases. **Note:** `block`-effect
   rules cannot be suppressed by inline `evaluator-ignore` comments —
   the scanned file cannot waive its own blocking defects.
+- **See what the scanned files suppressed**: the comment lives in the file
+  being reviewed, so a skill can hide its own findings. `harness-security`,
+  `harness-lint` and `harness-autonomy` always print how many findings
+  inline comments suppressed (`inline_suppressed` in JSON, `inlineSuppressed`
+  in SARIF run properties). `--show-suppressed` reports them anyway, marked
+  `(suppressed)` in the terminal, `"suppressed": true` in JSON and with an
+  `inSource` SARIF suppression, and counts them toward `--fail-on-*`,
+  `--enforce strict` and the autonomy verdict.
 - **Adopt incrementally**: `harness-eval baseline . --output .harness-eval-baseline.json`,
   then `--baseline` on any command. `harness-autonomy` counts suppressed
   findings in its coverage block instead of hiding them.
