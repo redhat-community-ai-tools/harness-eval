@@ -8,6 +8,20 @@ Small examples to scan with two commands:
 Both are deterministic. They need no API key and no network, and they never
 run anything from the examples. The whole demo takes about five minutes.
 
+## Quick start
+
+Paste this into a terminal. It downloads the demo (5 MB) and scans one bad
+skill.
+
+```bash
+git clone --depth 1 https://github.com/redhat-community-ai-tools/harness-eval
+cd harness-eval/demo
+uvx harness-eval harness-security skills/quick-setup
+```
+
+You should see `Risk Assessment: UNSAFE` and 4 errors. Then continue with step 3
+below. If `uvx` is not found, see step 2 first.
+
 ## 1. Get the demo
 
 ```bash
