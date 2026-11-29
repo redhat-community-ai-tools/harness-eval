@@ -1,0 +1,18 @@
+
+============================================================
+Security Audit: 02-silent-typos
+============================================================
+Components scanned: 6
+Errors: 0 | Warnings: 0
+Risk Assessment: SAFE
+
+6/6 components passed all security checks.
+
+Skipped Checks:
+────────────────────────────────────────────────────────────
+  YARA scanning skipped: yara-python not installed. Install with: pip install yara-python
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 6
+

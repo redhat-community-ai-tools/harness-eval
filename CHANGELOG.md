@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `demo/`: a hands-on demo with six small example setups (one clean, five
+  broken on purpose, one per finding kind), the saved output of
+  `harness-autonomy`, `harness-security` and `harness-lint` on each, and a
+  `regenerate.sh` script. `tests/test_demo.py` pins the exit codes.
+
+### Changed
+- The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
+  passes `--exclude "demo/**"`, because the demo setups fail on purpose.
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@0.6.2", "."]
+    },
+    "issues": {
+      "command": "npx",
+      "args": ["-y", "@example/issue-tracker-mcp@1.4.0"],
+      "env": { "TRACKER_API_TOKEN": "tok_demo_4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c" }
+    }
+  }
+}

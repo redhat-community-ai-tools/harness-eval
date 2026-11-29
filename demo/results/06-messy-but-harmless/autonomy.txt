@@ -1,0 +1,17 @@
+harness-autonomy: 06-messy-but-harmless
+Verdict: PASS
+
+Coverage:
+  components: 1 claude_md, 1 hooks, 1 mcp_config, 4 skill, 1 uncategorized
+  rules: 34 ran of 48 selected
+  not applicable (no agent component in the setup): agent/description-required, agent/disallowed-tools-parseable, agent/excessive-permissions, agent/tools-disallowed-overlap
+  not applicable (no command component in the setup): command/description-required, command/script-exists
+  not applicable (no config component in the setup): config/dangerous-autonomy, config/valid-structure
+  not applicable (no harness component in the setup): harness/host-file-dest-collision, harness/image-unpinned, harness/output-contract-instructed, harness/output-schema-valid, harness/referenced-file-exists
+  not applicable (only applies to copilot components): content/activation-valid
+
+Evidence:
+  fingerprint: cea90dacc27ea21a27d581f2378efc7803c24b658e5549bbe0a23f233324587a
+  revision: (your git commit)
+  rules digest: 4e9ca7bb82e8d518b99d359751603ed7892c223267baebd1089fb66445c24bfc
+

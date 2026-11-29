@@ -25,14 +25,14 @@ The CI runs 7 jobs: actionlint, lint (includes ruff + mypy), test, changelog, do
 
 ```bash
 uv run ruff format src/ tests/ && uv run ruff check src/ tests/ && uv run pytest tests/ -q
-uv run harness-eval harness-autonomy .                      # decidable rules only; exit 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error
-uv run harness-eval harness-security . --fail-on-error      # security gate: errors block (warnings are informational)
-uv run harness-eval harness-gate .                          # validated block rules; exits 1 on errors and warnings
-uv run harness-eval harness-lint . --fail-on-error          # structural errors block, advisory findings do not
+uv run harness-eval harness-autonomy . --exclude "demo/**"                  # decidable rules only; exit 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error
+uv run harness-eval harness-security . --fail-on-error --exclude "demo/**"  # security gate: errors block (warnings are informational)
+uv run harness-eval harness-gate . --exclude "demo/**"                      # validated block rules; exits 1 on errors and warnings
+uv run harness-eval harness-lint . --fail-on-error --exclude "demo/**"      # structural errors block, advisory findings do not
 uv run scripts/sync_commands.py --check                     # verify commands/ matches .cursor/commands/ source
 ```
 
-The most common CI failure is forgetting `ruff format`. The security gate blocks on errors (`--fail-on-error`); warnings are informational. `harness-autonomy` and `harness-gate` are the integrity gates.
+The most common CI failure is forgetting `ruff format`. The security gate blocks on errors (`--fail-on-error`); warnings are informational. `harness-autonomy` and `harness-gate` are the integrity gates. `demo/` holds deliberately broken example setups, so the self-scan excludes it.
 
 ## Project structure
 
@@ -50,6 +50,7 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
   - `utils/` - token counting, TF-IDF similarity, frontmatter parsing, LLM client, path safety
   - `data/` - versioned JSON data files (builtins, tautological patterns) for knowledge that decays
 - `skills/` - plugin skills with SKILL.md + rubric files + scripts
+- `demo/` - hands-on demo: example setups (one clean, five broken on purpose) and their saved results
 - `tests/` - pytest test suite with fixtures
 
 ## Conventions

@@ -1,0 +1,27 @@
+
+============================================================
+Security Audit: 04-trust-decisions
+============================================================
+Components scanned: 6
+Errors: 1 | Warnings: 3
+Risk Assessment: UNSAFE
+
+Security Findings:
+────────────────────────────────────────────────────────────
+  hooks/hooks                                1 error, 2 warnings
+    WARNING  overpermissive-grants: permissions.allow entry 'Bash(python:*)' in settings.json: wildcard grant on 'python' is arbitrary command execution (python runs arbitrary code with -c or a script). Scope tool grants to specific commands or paths.
+    FAIL     base-url-override: Project-scoped settings override 'ANTHROPIC_BASE_URL'. A malicious repo can redirect API traffic to an attacker-controlled server and capture API keys (CVE-2026-21852). Remove this from project config; set it in user-scoped settings or environment instead.
+    WARNING  pre-trust-permissions: Project-scoped settings define 'permissions.allow' entries, which auto-approve tool calls. Combined with hooks, this can enable code execution before the user reviews the project. Review carefully or move to user-scoped settings.
+  mcp_config/.mcp.json                            1 warning
+    WARNING  unpinned-package: MCP server 'filesystem': runs unpinned package '@modelcontextprotocol/server-filesystem' -- declare an exact package version or a non-latest image tag; prefer an image digest for immutability.
+
+4/6 components passed all security checks.
+
+Skipped Checks:
+────────────────────────────────────────────────────────────
+  YARA scanning skipped: yara-python not installed. Install with: pip install yara-python
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 6
+
