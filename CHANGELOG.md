@@ -14,6 +14,13 @@ All notable changes to this project will be documented in this file.
 - `demo/`: four more example setups (`07-huge-skill`, `08-circular-skills`,
   `09-missing-files`, `10-risky-mcp`) and a scan of one skill folder inside a
   setup, with their saved results.
+- `harness-security --verify-secrets` (opt-in, networked) checks whether a
+  literal secret reported by `mcp/no-plaintext-secrets`,
+  `hooks/env-credential-override` or `security/credential-file-present` is
+  live, and labels the finding `verified`, `rejected` or `unknown` in
+  terminal, JSON (`verification`) and SARIF output. Each secret is sent only
+  to the provider that issued its format (GitHub, Anthropic, OpenAI); other
+  values are never sent. A live secret is raised to an error.
 
 ### Changed
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)

@@ -8,7 +8,7 @@ Each rule is a Python class that inspects one component and reports findings. Ru
 
 Severity levels: **error** (broken config, security risk), **warning** (reduces effectiveness), **info** (minor improvement).
 
-Every rule declares an **effect** (`block`, `policy`, `signal`, `advice`) and the four commands select on it: `harness-autonomy` runs block and policy rules at gating or provisional tier, `harness-gate` runs block rules at gating tier, `harness-security` runs policy and signal rules plus the security-category block rules, `harness-lint` runs advice rules (every rule with `--all`). The same rules run in the **CLI**, the **Plugin** (Claude Code / Cursor), and the **GitHub Action**. YARA runs in `harness-security`; the networked CVE lookup requires `harness-security --cve`.
+Every rule declares an **effect** (`block`, `policy`, `signal`, `advice`) and the four commands select on it: `harness-autonomy` runs block and policy rules at gating or provisional tier, `harness-gate` runs block rules at gating tier, `harness-security` runs policy and signal rules plus the security-category block rules, `harness-lint` runs advice rules (every rule with `--all`). The same rules run in the **CLI**, the **Plugin** (Claude Code / Cursor), and the **GitHub Action**. YARA runs in `harness-security`; the networked CVE lookup requires `harness-security --cve`, and the networked secret liveness check requires `harness-security --verify-secrets`.
 
 ### Custom YAML rules
 

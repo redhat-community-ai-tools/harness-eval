@@ -95,6 +95,7 @@ Each finding has a `Fix:` line that says what to change.
 | `--fail-on-error` | Exits with code 1 when there is an error. Use it in CI or a pre-commit hook. Works on both commands. |
 | `--format json` | Prints the report as JSON, for scripts. Works on both commands. |
 | `--exclude "path/**"` | Skips a folder, for example test fixtures. Works on both commands. |
+| `harness-security . --verify-secrets` | Asks the provider whether a key found in your files still works, and marks it `verified`, `rejected` or `unknown`. Needs network. Each key goes only to the company that issued it (GitHub, Anthropic or OpenAI); other values are not sent. |
 
 To see every rule and what it checks:
 
