@@ -23,6 +23,21 @@ EXPECTED = [
     ("setups/04-leaky-skill", "harness-security", None, "Errors: 2 | Warnings: 0"),
     ("setups/05-risky-settings", "harness-security", None, "Errors: 1 | Warnings: 3"),
     ("setups/06-hidden-instructions", "harness-security", None, "Errors: 2 | Warnings: 0"),
+    ("setups/07-huge-skill", "harness-lint", None, "Summary: 2 warnings"),
+    ("setups/08-circular-skills", "harness-lint", None, "Summary: 1 warning"),
+    ("setups/09-missing-files", "harness-lint", "--all", "Summary: 3 errors"),
+    ("setups/10-risky-mcp", "harness-security", None, "Risk Assessment: CAUTION"),
+]
+
+# A single skill folder inside a setup, scanned on its own.
+SINGLE_SKILL = [
+    ("setups/07-huge-skill/.claude/skills/api-guide", "harness-lint", None, "Summary: 2 warnings"),
+    (
+        "setups/07-huge-skill/.claude/skills/api-guide",
+        "harness-security",
+        None,
+        "Risk Assessment: SAFE",
+    ),
 ]
 
 
@@ -36,7 +51,7 @@ def test_every_example_is_covered() -> None:
     assert on_disk == {example for example, _, _, _ in EXPECTED}
 
 
-@pytest.mark.parametrize(("example", "command", "flag", "expected"), EXPECTED)
+@pytest.mark.parametrize(("example", "command", "flag", "expected"), EXPECTED + SINGLE_SKILL)
 def test_demo_result(example: str, command: str, flag: str | None, expected: str) -> None:
     args = [command, str(DEMO / example)]
     if flag:

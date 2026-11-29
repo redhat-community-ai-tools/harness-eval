@@ -20,8 +20,10 @@ summary=results/SUMMARY.md
 } > "$summary"
 
 # The run time and the git commit change on every run; keep the saved files stable.
+# Some messages print absolute paths; make them relative to demo/.
 stable() {
-  sed -i.bak -e 's/^Duration: [0-9.]*s/Duration: 0.0s/' -e 's/Revision: [0-9a-f]*/Revision: (your git commit)/' "$1" && rm -f "$1.bak"
+  sed -i.bak -e 's/^Duration: [0-9.]*s/Duration: 0.0s/' -e 's/Revision: [0-9a-f]*/Revision: (your git commit)/' \
+    -e "s|$(pwd)/||g" "$1" && rm -f "$1.bak"
 }
 
 # lint <path> <name> [extra flag]
@@ -50,8 +52,14 @@ lint setups/03-messy-skills 03-messy-skills
 security setups/04-leaky-skill 04-leaky-skill
 security setups/05-risky-settings 05-risky-settings
 security setups/06-hidden-instructions 06-hidden-instructions
+lint setups/07-huge-skill 07-huge-skill
+lint setups/08-circular-skills 08-circular-skills
+lint setups/09-missing-files 09-missing-files --all
+security setups/10-risky-mcp 10-risky-mcp
 lint skills/commit-message skill-commit-message
 security skills/commit-message skill-commit-message
 lint skills/quick-setup skill-quick-setup
 security skills/quick-setup skill-quick-setup
+lint setups/07-huge-skill/.claude/skills/api-guide skill-api-guide
+security setups/07-huge-skill/.claude/skills/api-guide skill-api-guide
 cat "$summary"

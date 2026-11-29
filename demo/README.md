@@ -135,6 +135,22 @@ You should see `Risk Assessment: UNSAFE` with 4 errors (it reads SSH and AWS
 keys, pipes a download into a shell, and tells the agent to hide it), then
 `Summary: 1 error, 1 warning` (a link to a missing file and a TODO).
 
+A safe skill that is too big. The skill folder can sit anywhere, here inside
+one of the demo projects:
+
+```bash
+uvx harness-eval harness-security setups/07-huge-skill/.claude/skills/api-guide
+```
+
+```bash
+uvx harness-eval harness-lint setups/07-huge-skill/.claude/skills/api-guide
+```
+
+You should see `Risk Assessment: SAFE`, then `Summary: 2 warnings`: the skill
+is about 12,000 tokens (the budget is 4,000) and 976 lines (the advice is
+under 500). Nothing in it is dangerous, but it fills the agent's context every
+time it loads.
+
 ## 4. Scan a whole project
 
 A project has more than skills: hooks, settings and MCP servers. Each folder
@@ -162,6 +178,10 @@ The broken projects:
 | `04-leaky-skill` | `harness-security` | UNSAFE, 2 errors | A skill ships a `.env` file, and `.mcp.json` holds a token in plain text. Both values are fake. |
 | `05-risky-settings` | `harness-security` | UNSAFE, 1 error, 3 warnings | `Bash(python:*)`, an MCP package with no version, and `ANTHROPIC_BASE_URL` set by the repo. |
 | `06-hidden-instructions` | `harness-security` | UNSAFE, 2 errors | A skill hides an instruction behind invisible characters. Open the file: you will not see it. |
+| `07-huge-skill` | `harness-lint` | 2 warnings | One skill is about 12,000 tokens and 976 lines. |
+| `08-circular-skills` | `harness-lint` | 1 warning | `deploy-prepare` sends the agent to `deploy-verify`, which sends it back to `deploy-prepare`. |
+| `09-missing-files` | `harness-lint --all` | 3 errors | A hook runs a script that is not there, a skill runs a script that is not there, and `CLAUDE.md` imports a file that is not there. Each one fails silently. |
+| `10-risky-mcp` | `harness-security` | CAUTION, 2 warnings | An MCP server over plain `http://`, and another that auto-approves `execute_sql` and `drop_table`. |
 
 The commands, ready to copy:
 
@@ -185,8 +205,25 @@ uvx harness-eval harness-security setups/05-risky-settings
 uvx harness-eval harness-security setups/06-hidden-instructions
 ```
 
+```bash
+uvx harness-eval harness-lint setups/07-huge-skill
+```
+
+```bash
+uvx harness-eval harness-lint setups/08-circular-skills
+```
+
+```bash
+uvx harness-eval harness-lint setups/09-missing-files --all
+```
+
+```bash
+uvx harness-eval harness-security setups/10-risky-mcp
+```
+
 `harness-lint` runs the quality rules. `--all` adds every other rule,
-including the ones that catch the typos in `02-silent-typos`.
+including the ones that catch the typos in `02-silent-typos` and the missing
+files in `09-missing-files`.
 
 ## 5. Fix one
 
@@ -217,7 +254,7 @@ or your personal skills, how to read the report, and which options help.
 ```
 demo/
   skills/         two standalone skills: one good, one bad
-  setups/         six small projects: one clean, five broken on purpose
+  setups/         ten small projects: one clean, nine broken on purpose
   results/        the saved output of every command above
   regenerate.sh   re-creates results/
   YOUR-PROJECT.md how to scan your own skills and setup

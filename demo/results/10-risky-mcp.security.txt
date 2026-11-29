@@ -1,0 +1,25 @@
+
+============================================================
+Security Audit: 10-risky-mcp
+============================================================
+Components scanned: 6
+Errors: 0 | Warnings: 2
+Risk Assessment: CAUTION
+
+Security Findings:
+────────────────────────────────────────────────────────────
+  mcp_config/.mcp.json                            2 warnings
+    WARNING  endpoint-integrity: MCP server 'team-tools': url uses http:// to non-loopback host 'tools.example.com'; tool traffic and tokens travel in the clear.
+    WARNING  auto-approve-risk: Server 'database' auto-approves 'execute_sql' which appears to have write/execute capability. Auto-approved tools bypass human confirmation.
+    WARNING  auto-approve-risk: Server 'database' auto-approves 'drop_table' which appears to have write/execute capability. Auto-approved tools bypass human confirmation.
+
+5/6 components passed all security checks.
+
+Skipped Checks:
+────────────────────────────────────────────────────────────
+  YARA scanning skipped: yara-python not installed. Install with: pip install yara-python
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 6
+

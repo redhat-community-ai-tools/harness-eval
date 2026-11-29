@@ -1,0 +1,49 @@
+============================================================
+Setup Assessment: api-guide
+============================================================
+Components: 1
+Total tokens: 12440
+
+Summary: 2 warnings
+Top issues:
+  1. [WARNING] content/token-budget in setups/07-huge-skill/.claude/skills/api-guide/SKILL.md:1
+  2. [WARNING] content/token-budget in setups/07-huge-skill/.claude/skills/api-guide/SKILL.md:5
+
+Legend:
+────────────────────────────────────────────────────────────
+  PASS     Rule checked, no issues found
+  FAIL     Rule checked, error found (must fix)
+  WARNING  Rule checked, potential issue (should review)
+  SKIP     Check was skipped (missing dependency or N/A)
+
+Token Budget:
+────────────────────────────────────────────────────────────
+  Always-loaded (system instructions, hooks): 0 tokens (0%)
+  On-demand (skills, commands, agents): 12440 tokens (100%)
+  By type:
+    skill         12440 tokens (100%)
+
+Trigger Analysis:
+────────────────────────────────────────────────────────────
+  1/1 skills have descriptions
+
+Findings:
+────────────────────────────────────────────────────────────
+  WARNING  One component (skill/api-guide) uses 100% of the total token budget.
+
+Inspection Results:
+────────────────────────────────────────────────────────────
+  1 components inspected, 0 errors, 2 warnings
+
+  Skills (1)
+  ────────────────────────────────────────────────────────
+    api-guide                                2 warnings
+        WARNING  token-budget: Skill is 12440 tokens — computed budget is 4000 (20000 context budget / 5 concurrent skills, ceiling 4000)
+                 Fix: Split the skill into smaller focused skills, or trim low-value content.
+        WARNING  token-budget: SKILL.md is 976 lines — Anthropic recommends keeping SKILL.md under 500 lines
+                 Fix: Split the skill into smaller focused skills, or trim low-value content.
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 1 | Rules: 13
+Fingerprint: 1b4bad08bf92 | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
