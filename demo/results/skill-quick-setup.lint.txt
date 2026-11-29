@@ -1,0 +1,49 @@
+============================================================
+Setup Assessment: quick-setup
+============================================================
+Components: 1
+Total tokens: 141
+
+Summary: 1 error, 1 warning
+Top issues:
+  1. [ERROR] content/broken-references in skills/quick-setup/SKILL.md:12
+  2. [WARNING] quality/unfinished-content in skills/quick-setup/SKILL.md:8
+
+Legend:
+────────────────────────────────────────────────────────────
+  PASS     Rule checked, no issues found
+  FAIL     Rule checked, error found (must fix)
+  WARNING  Rule checked, potential issue (should review)
+  SKIP     Check was skipped (missing dependency or N/A)
+
+Token Budget:
+────────────────────────────────────────────────────────────
+  Always-loaded (system instructions, hooks): 0 tokens (0%)
+  On-demand (skills, commands, agents): 141 tokens (100%)
+  By type:
+    skill           141 tokens (100%)
+
+Trigger Analysis:
+────────────────────────────────────────────────────────────
+  1/1 skills have descriptions
+
+Findings:
+────────────────────────────────────────────────────────────
+  WARNING  One component (skill/quick-setup) uses 100% of the total token budget.
+
+Inspection Results:
+────────────────────────────────────────────────────────────
+  1 components inspected, 1 errors, 1 warnings
+
+  Skills (1)
+  ────────────────────────────────────────────────────────
+    quick-setup                              1 error, 1 warning
+        FAIL     broken-references: Referenced file 'docs/troubleshooting.md' does not exist
+                 Fix: Fix or remove the broken file reference.
+        WARNING  unfinished-content: Line 8: 'TODO:' — unfinished section
+                 Fix: Complete the placeholder text or remove the empty section.
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 1 | Rules: 13
+Fingerprint: 1fde37721b80 | Revision: 237e271096c4 | Rules digest: 4e9ca7bb82e8

@@ -32,7 +32,7 @@ uv run harness-eval harness-lint . --fail-on-error --exclude "demo/**"      # st
 uv run scripts/sync_commands.py --check                     # verify commands/ matches .cursor/commands/ source
 ```
 
-The most common CI failure is forgetting `ruff format`. The security gate blocks on errors (`--fail-on-error`); warnings are informational. `harness-autonomy` and `harness-gate` are the integrity gates. `demo/` holds deliberately broken example setups, so the self-scan excludes it.
+The most common CI failure is forgetting `ruff format`. The security gate blocks on errors (`--fail-on-error`); warnings are informational. `harness-autonomy` and `harness-gate` are the integrity gates. `demo/` holds deliberately broken examples, so the self-scan excludes it.
 
 ## Project structure
 
@@ -50,7 +50,7 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
   - `utils/` - token counting, TF-IDF similarity, frontmatter parsing, LLM client, path safety
   - `data/` - versioned JSON data files (builtins, tautological patterns) for knowledge that decays
 - `skills/` - plugin skills with SKILL.md + rubric files + scripts
-- `demo/` - hands-on demo: example setups (one clean, five broken on purpose) and their saved results
+- `demo/` - hands-on demo for `harness-lint` and `harness-security`: example skills and setups (some broken on purpose) and their saved results
 - `tests/` - pytest test suite with fixtures
 
 ## Conventions

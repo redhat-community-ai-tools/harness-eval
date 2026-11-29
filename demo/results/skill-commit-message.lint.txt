@@ -1,0 +1,43 @@
+============================================================
+Setup Assessment: commit-message
+============================================================
+Components: 1
+Total tokens: 116
+
+Summary: no issues found
+
+Legend:
+────────────────────────────────────────────────────────────
+  PASS     Rule checked, no issues found
+  FAIL     Rule checked, error found (must fix)
+  WARNING  Rule checked, potential issue (should review)
+  SKIP     Check was skipped (missing dependency or N/A)
+
+Token Budget:
+────────────────────────────────────────────────────────────
+  Always-loaded (system instructions, hooks): 0 tokens (0%)
+  On-demand (skills, commands, agents): 116 tokens (100%)
+  By type:
+    skill           116 tokens (100%)
+
+Trigger Analysis:
+────────────────────────────────────────────────────────────
+  1/1 skills have descriptions
+
+Findings:
+────────────────────────────────────────────────────────────
+  WARNING  One component (skill/commit-message) uses 100% of the total token budget.
+
+Inspection Results:
+────────────────────────────────────────────────────────────
+  1 components inspected, 0 errors, 0 warnings
+
+  Skills (1)
+  ────────────────────────────────────────────────────────
+    commit-message                           PASS (13 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 1 | Rules: 13
+Fingerprint: b5ea177ae786 | Revision: 237e271096c4 | Rules digest: 4e9ca7bb82e8

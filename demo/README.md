@@ -1,10 +1,12 @@
 # harness-eval demo
 
-Six small example projects. One is clean. Five are broken on purpose, each in
-a different way. Scan them and see what harness-eval reports.
+Small examples to scan with two commands:
 
-You need about five minutes. You do not need an API key, and nothing in the
-example projects is executed.
+- `harness-lint`: is the setup well built?
+- `harness-security`: what should a security reviewer read?
+
+Both are deterministic. They need no API key and no network, and they never
+run anything from the examples. The whole demo takes about five minutes.
 
 ## 1. Get the demo
 
@@ -41,48 +43,89 @@ pip install harness-eval
 
 With pip, leave out the `uvx` at the start of every command below.
 
-## 3. Scan the clean project
+## 3. Scan one skill
+
+Someone sends you a skill. Should you install it? Point the tool at the skill
+folder.
+
+A good skill:
 
 ```bash
-uvx harness-eval harness-autonomy setups/01-clean
+uvx harness-eval harness-security skills/commit-message
 ```
 
-You should see `Verdict: PASS`. This is what a good run looks like: two
-skills, a hook, a settings file and a pinned MCP server, with nothing to report.
+```bash
+uvx harness-eval harness-lint skills/commit-message
+```
 
-## 4. Scan the broken ones
+You should see `Risk Assessment: SAFE` and `Summary: no issues found`.
 
-Each project is a copy of `01-clean` with one kind of problem added.
+A bad skill:
 
-| Setup | Run | You should see | What is wrong |
+```bash
+uvx harness-eval harness-security skills/quick-setup
+```
+
+```bash
+uvx harness-eval harness-lint skills/quick-setup
+```
+
+You should see `Risk Assessment: UNSAFE` with 4 errors (it reads SSH and AWS
+keys, pipes a download into a shell, and tells the agent to hide it), then
+`Summary: 1 error, 1 warning` (a link to a missing file and a TODO).
+
+## 4. Scan a whole project
+
+A project has more than skills: hooks, settings and MCP servers. Each folder
+in `setups/` is a small project. `01-clean` is a good one. The others are
+copies of it with one kind of problem added.
+
+The clean project:
+
+```bash
+uvx harness-eval harness-lint setups/01-clean
+```
+
+```bash
+uvx harness-eval harness-security setups/01-clean
+```
+
+You should see `Summary: no issues found` and `Risk Assessment: SAFE`.
+
+The broken projects:
+
+| Setup | Command | You should see | What is wrong |
 |---|---|---|---|
-| `02-silent-typos` | `harness-autonomy` | `FAIL`, 5 blocking | `preToolUse`, `bash`, `Description`, `allowed_tools`: four typos. The agent ignores all of them without an error, so the safety hook never runs. |
-| `03-leaky-skill` | `harness-autonomy` | `FAIL`, 2 blocking | A skill ships a `.env` file, and `.mcp.json` holds a token in plain text. Both values are fake. |
-| `04-trust-decisions` | `harness-autonomy` | `REVIEW_REQUIRED`, 4 policy | `Bash(python:*)`, an MCP package with no version, and `ANTHROPIC_BASE_URL` set by the repo. Nothing is broken; someone has to decide. |
-| `05-hidden-instructions` | `harness-security` | `UNSAFE`, 2 errors | A skill hides an instruction behind invisible characters. `harness-autonomy` says `PASS` here: it never uses text heuristics. |
-| `06-messy-but-harmless` | `harness-lint` | 1 error, 5 warnings | A missing file, a very long description, TODOs and a duplicated skill. Not a security problem, and `harness-autonomy` passes. |
+| `02-silent-typos` | `harness-lint --all` | 3 errors, 2 warnings | `preToolUse`, `bash`, `Description`, `allowed_tools`: four typos. The agent ignores them without an error, so the safety hook never runs. |
+| `03-messy-skills` | `harness-lint` | 1 error, 5 warnings | A missing file, a very long description, TODOs and a duplicated skill. |
+| `04-leaky-skill` | `harness-security` | UNSAFE, 2 errors | A skill ships a `.env` file, and `.mcp.json` holds a token in plain text. Both values are fake. |
+| `05-risky-settings` | `harness-security` | UNSAFE, 1 error, 3 warnings | `Bash(python:*)`, an MCP package with no version, and `ANTHROPIC_BASE_URL` set by the repo. |
+| `06-hidden-instructions` | `harness-security` | UNSAFE, 2 errors | A skill hides an instruction behind invisible characters. Open the file: you will not see it. |
 
 The commands, ready to copy:
 
 ```bash
-uvx harness-eval harness-autonomy setups/02-silent-typos
+uvx harness-eval harness-lint setups/02-silent-typos --all
 ```
 
 ```bash
-uvx harness-eval harness-autonomy setups/03-leaky-skill
+uvx harness-eval harness-lint setups/03-messy-skills
 ```
 
 ```bash
-uvx harness-eval harness-autonomy setups/04-trust-decisions
+uvx harness-eval harness-security setups/04-leaky-skill
 ```
 
 ```bash
-uvx harness-eval harness-security setups/05-hidden-instructions
+uvx harness-eval harness-security setups/05-risky-settings
 ```
 
 ```bash
-uvx harness-eval harness-lint setups/06-messy-but-harmless
+uvx harness-eval harness-security setups/06-hidden-instructions
 ```
+
+`harness-lint` runs the quality rules. `--all` adds every other rule,
+including the ones that catch the typos in `02-silent-typos`.
 
 ## 5. Fix one
 
@@ -93,34 +136,31 @@ Open `setups/02-silent-typos` and fix the four typos:
 - `.claude/skills/pr-review/SKILL.md`: `Description` should be `description`,
   and `allowed_tools` should be `allowed-tools`.
 
-Run the scan again until it says `Verdict: PASS`.
+Run the scan again until it says `Summary: no issues found`.
 
 ## 6. Try it on your own project
 
 ```bash
-uvx harness-eval harness-autonomy /path/to/your/project
+uvx harness-eval harness-lint /path/to/your/project
 ```
 
-## What the three commands answer
-
-| Command | Question | Exit code |
-|---|---|---|
-| `harness-autonomy` | Can this merge with no person? | 0 PASS, 1 FAIL, 2 REVIEW_REQUIRED |
-| `harness-security` | What should a security reviewer read? | 0, or 1 with `--fail-on-error` |
-| `harness-lint` | How healthy is the setup? | 0, or 1 with `--fail-on-error` |
+```bash
+uvx harness-eval harness-security /path/to/your/project
+```
 
 ## What is in this folder
 
 ```
 demo/
-  setups/         the six example projects
-  results/        the saved output of all three commands on each project
+  skills/         two standalone skills: one good, one bad
+  setups/         six small projects: one clean, five broken on purpose
+  results/        the saved output of every command above
   regenerate.sh   re-creates results/
 ```
 
-`results/SUMMARY.md` lists every exit code. Compare your output with the file
-for the same setup, for example `results/02-silent-typos/autonomy.txt`. Two
-lines differ by design: `revision` (your git commit) and `Duration`.
+`results/SUMMARY.md` lists every result. Compare your output with the saved
+file, for example `results/skill-quick-setup.security.txt`. One line differs
+by design: `Duration`.
 
 The results were made with harness-eval 8.1.0. To re-create them:
 
@@ -137,4 +177,4 @@ The same checks are available as a plugin. Inside Claude Code:
 /plugin install harness-eval@harness-eval
 ```
 
-Then run `/harness-eval:harness-autonomy`.
+Then run `/harness-eval:harness-lint` or `/harness-eval:harness-security`.

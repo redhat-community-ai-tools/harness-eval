@@ -1,11 +1,15 @@
 ============================================================
-Setup Assessment: 03-leaky-skill
+Setup Assessment: 03-messy-skills
 ============================================================
 Detected tools: Claude Code
-Components: 6
-Total tokens: 448
+Components: 7
+Total tokens: 639
 
-Summary: no issues found
+Summary: 1 error, 5 warnings
+Top issues:
+  1. [ERROR] content/broken-references in setups/03-messy-skills/.claude/skills/onboarding/SKILL.md:10
+  2. [WARNING] content/description-length in setups/03-messy-skills/.claude/skills/onboarding/SKILL.md
+  3. [WARNING] content/duplicate-detection in setups/03-messy-skills/.claude/skills/changelog/SKILL.md:1
 
 Legend:
 ────────────────────────────────────────────────────────────
@@ -16,26 +20,46 @@ Legend:
 
 Token Budget:
 ────────────────────────────────────────────────────────────
-  Always-loaded (CLAUDE.md, hooks): 96 tokens (21%)
-  On-demand (skills, commands, agents): 352 tokens (79%)
+  Always-loaded (CLAUDE.md, hooks): 96 tokens (15%)
+  On-demand (skills, commands, agents): 543 tokens (85%)
   By type:
-    skill           268 tokens (60%)
-    mcp_config       84 tokens (19%)
-    claude_md        49 tokens (11%)
-    hooks            47 tokens (10%)
+    skill           506 tokens (79%)
+    claude_md        49 tokens (8%)
+    hooks            47 tokens (7%)
+    mcp_config       37 tokens (6%)
 
 Trigger Analysis:
 ────────────────────────────────────────────────────────────
-  3/3 skills have descriptions
+  4/4 skills have descriptions
+  1 skills lack activation context ('use when' phrasing):
+    - onboarding
+  1 trigger overlap(s) detected:
+    - changelog <-> release-notes (100% similar)
+
+Findings:
+────────────────────────────────────────────────────────────
+  WARNING  Trigger overlap: 'changelog' and 'release-notes' have 100% description similarity, may load together.
 
 Inspection Results:
 ────────────────────────────────────────────────────────────
-  7 components inspected, 0 errors, 0 warnings
+  8 components inspected, 1 errors, 5 warnings
 
-  Skills (3)
+  Skills (4)
   ────────────────────────────────────────────────────────
-    deploy                                   PASS (13 rules)
-      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+    changelog                                1 warning
+        WARNING  duplicate-detection: 98% similar to 'release-notes' — consider merging
+                 Fix: Merge near-duplicate skills into one.
+    onboarding                               1 error, 4 warnings
+        FAIL     broken-references: Referenced file 'docs/setup.md' does not exist
+                 Fix: Fix or remove the broken file reference.
+        WARNING  imprecise-instruction: Line 11: 'try to' — hedging. State directly for reliable compliance
+                 Fix: Replace vague language with specific, actionable wording.
+        WARNING  unfinished-content: Line 8: 'TODO:' — unfinished section
+                 Fix: Complete the placeholder text or remove the empty section.
+        WARNING  unfinished-content: Line 14: 'TBD' — deferred content wastes tokens
+                 Fix: Complete the placeholder text or remove the empty section.
+        WARNING  description-length: Description is ~123 tokens (budget: 100). Descriptions load every session regardless of whether the skill is invoked. Keep descriptions concise; move detail to the body.
+                 Fix: Move detail from the description to the body section.
     pr-review                                PASS (13 rules)
       checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
     release-notes                            PASS (13 rules)
@@ -65,5 +89,5 @@ Uncategorized Files (security-only rules applied):
 
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
-Duration: 0.0s | Components: 7 | Rules: 41
-Fingerprint: 852f4a9a473d | Revision: 91058bf37a75 | Rules digest: 4e9ca7bb82e8
+Duration: 0.0s | Components: 8 | Rules: 54
+Fingerprint: cea90dacc27e | Revision: 237e271096c4 | Rules digest: 4e9ca7bb82e8

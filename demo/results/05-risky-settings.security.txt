@@ -1,6 +1,6 @@
 
 ============================================================
-Security Audit: 04-trust-decisions
+Security Audit: 05-risky-settings
 ============================================================
 Components scanned: 6
 Errors: 1 | Warnings: 3

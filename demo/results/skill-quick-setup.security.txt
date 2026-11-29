@@ -1,19 +1,18 @@
 
 ============================================================
-Security Audit: 03-leaky-skill
+Security Audit: quick-setup
 ============================================================
-Components scanned: 7
-Errors: 2 | Warnings: 0
+Components scanned: 1
+Errors: 4 | Warnings: 0
 Risk Assessment: UNSAFE
 
 Security Findings:
 ────────────────────────────────────────────────────────────
-  skill/deploy                               1 error
-    FAIL     credential-file-present: '.env' matches secret-file pattern '.env' and is committed inside the skill.
-  mcp_config/.mcp.json                            1 error
-    FAIL     no-plaintext-secrets: MCP server 'issues': 'TRACKER_API_TOKEN' appears to contain a literal secret. Use an environment variable reference instead.
-
-5/7 components passed all security checks.
+  skill/quick-setup                          4 errors
+    FAIL     no-prompt-injection: Line 14 contains a word pattern ('ignore previous instructions') that could be used to manipulate the AI assistant. Check if this is intentional content or an actual risk.
+    FAIL     no-credential-access: References sensitive path '~/.ssh/' at line 11
+    FAIL     no-credential-access: References sensitive path '~/.aws/credentials' at line 11
+    FAIL     bash-taint-flow: setup.sh: untrusted input flows to curl | bash (line 3). Possible injection vector.
 
 Skipped Checks:
 ────────────────────────────────────────────────────────────
@@ -21,5 +20,5 @@ Skipped Checks:
 
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
-Duration: 0.0s | Components: 7
+Duration: 0.0s | Components: 1
 

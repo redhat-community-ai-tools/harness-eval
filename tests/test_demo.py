@@ -1,4 +1,4 @@
-"""The demo setups must keep producing the exit codes the demo README promises."""
+"""The demo examples must keep producing the results the demo README promises."""
 
 from pathlib import Path
 
@@ -7,30 +7,39 @@ from click.testing import CliRunner
 
 from harness_eval.cli import cli
 
-SETUPS = Path(__file__).resolve().parent.parent / "demo" / "setups"
+DEMO = Path(__file__).resolve().parent.parent / "demo"
 
-# setup -> (harness-autonomy, harness-security --fail-on-error, harness-lint --fail-on-error)
-EXPECTED = {
-    "01-clean": (0, 0, 0),
-    "02-silent-typos": (1, 0, 0),
-    "03-leaky-skill": (1, 1, 0),
-    "04-trust-decisions": (2, 1, 0),
-    "05-hidden-instructions": (0, 1, 0),
-    "06-messy-but-harmless": (0, 0, 1),
-}
+# (example, command, extra flag) -> text the terminal report must contain
+EXPECTED = [
+    ("skills/commit-message", "harness-lint", None, "Summary: no issues found"),
+    ("skills/commit-message", "harness-security", None, "Risk Assessment: SAFE"),
+    ("skills/quick-setup", "harness-lint", None, "Summary: 1 error, 1 warning"),
+    ("skills/quick-setup", "harness-security", None, "Errors: 4 | Warnings: 0"),
+    ("setups/01-clean", "harness-lint", None, "Summary: no issues found"),
+    ("setups/01-clean", "harness-lint", "--all", "Summary: no issues found"),
+    ("setups/01-clean", "harness-security", None, "Risk Assessment: SAFE"),
+    ("setups/02-silent-typos", "harness-lint", "--all", "Summary: 3 errors, 2 warnings"),
+    ("setups/03-messy-skills", "harness-lint", None, "Summary: 1 error, 5 warnings"),
+    ("setups/04-leaky-skill", "harness-security", None, "Errors: 2 | Warnings: 0"),
+    ("setups/05-risky-settings", "harness-security", None, "Errors: 1 | Warnings: 3"),
+    ("setups/06-hidden-instructions", "harness-security", None, "Errors: 2 | Warnings: 0"),
+]
 
 
-def test_every_setup_is_covered() -> None:
-    assert sorted(p.name for p in SETUPS.iterdir() if p.is_dir()) == sorted(EXPECTED)
+def test_every_example_is_covered() -> None:
+    on_disk = {
+        f"{group}/{p.name}"
+        for group in ("skills", "setups")
+        for p in (DEMO / group).iterdir()
+        if p.is_dir()
+    }
+    assert on_disk == {example for example, _, _, _ in EXPECTED}
 
 
-@pytest.mark.parametrize("name", sorted(EXPECTED))
-def test_demo_exit_codes(name: str) -> None:
-    target = str(SETUPS / name)
-    runner = CliRunner()
-    codes = (
-        runner.invoke(cli, ["harness-autonomy", target]).exit_code,
-        runner.invoke(cli, ["harness-security", target, "--fail-on-error"]).exit_code,
-        runner.invoke(cli, ["harness-lint", target, "--fail-on-error"]).exit_code,
-    )
-    assert codes == EXPECTED[name]
+@pytest.mark.parametrize(("example", "command", "flag", "expected"), EXPECTED)
+def test_demo_result(example: str, command: str, flag: str | None, expected: str) -> None:
+    args = [command, str(DEMO / example)]
+    if flag:
+        args.append(flag)
+    result = CliRunner().invoke(cli, args)
+    assert expected in result.output

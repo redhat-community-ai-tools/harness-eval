@@ -1,0 +1,25 @@
+
+============================================================
+Security Audit: 04-leaky-skill
+============================================================
+Components scanned: 7
+Errors: 2 | Warnings: 0
+Risk Assessment: UNSAFE
+
+Security Findings:
+────────────────────────────────────────────────────────────
+  skill/deploy                               1 error
+    FAIL     credential-file-present: '.env' matches secret-file pattern '.env' and is committed inside the skill.
+  mcp_config/.mcp.json                            1 error
+    FAIL     no-plaintext-secrets: MCP server 'issues': 'TRACKER_API_TOKEN' appears to contain a literal secret. Use an environment variable reference instead.
+
+5/7 components passed all security checks.
+
+Skipped Checks:
+────────────────────────────────────────────────────────────
+  YARA scanning skipped: yara-python not installed. Install with: pip install yara-python
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 7
+

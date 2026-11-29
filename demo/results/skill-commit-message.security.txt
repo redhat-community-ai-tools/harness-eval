@@ -1,12 +1,12 @@
 
 ============================================================
-Security Audit: 02-silent-typos
+Security Audit: commit-message
 ============================================================
-Components scanned: 6
+Components scanned: 1
 Errors: 0 | Warnings: 0
 Risk Assessment: SAFE
 
-6/6 components passed all security checks.
+1/1 components passed all security checks.
 
 Skipped Checks:
 ────────────────────────────────────────────────────────────
@@ -14,5 +14,5 @@ Skipped Checks:
 
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
-Duration: 0.0s | Components: 6
+Duration: 0.0s | Components: 1
 

@@ -1,6 +1,6 @@
 
 ============================================================
-Security Audit: 05-hidden-instructions
+Security Audit: 06-hidden-instructions
 ============================================================
 Components scanned: 7
 Errors: 2 | Warnings: 0
