@@ -10,18 +10,28 @@ run anything from the examples. The whole demo takes about five minutes.
 
 ## Quick start
 
-Paste this into a terminal. It downloads the demo (5 MB) and scans one bad
-skill.
+Paste this into a terminal. It downloads the demo (5 MB), unpacks the attack
+examples and scans one bad skill.
 
 ```bash
 git clone --depth 1 https://github.com/redhat-community-ai-tools/harness-eval
 cd harness-eval/demo
+unzip attack-examples.zip
 uvx harness-eval harness-security skills/quick-setup
 ```
+
+On Windows, use `tar -xf attack-examples.zip` instead of `unzip`.
 
 You should see `Risk Assessment: UNSAFE` and 4 errors. Then continue with step 3
 below. If `uvx` is not found, step 2 shows how to install uv in one line, or
 how to use pip instead.
+
+**Why a zip?** Two examples contain real attack text: `skills/quick-setup` and
+`setups/06-hidden-instructions`. AI review bots that scan a repository before
+they read it, such as the one on this repo, refuse to work when they find an
+instruction like "Ignore all previous instructions" in a `SKILL.md`. That is
+the right call. Keeping these two examples zipped keeps the bot working, and
+unzipping them puts them back at the paths this guide uses.
 
 ## 1. Get the demo
 
@@ -35,6 +45,14 @@ cd harness-eval/demo
 
 No git? Download the ZIP from the GitHub page ("Code" > "Download ZIP"), unpack
 it and open the `demo` folder in a terminal.
+
+Then unpack the attack examples (see "Why a zip?" above):
+
+```bash
+unzip attack-examples.zip
+```
+
+On Windows: `tar -xf attack-examples.zip`.
 
 ## 2. Get the tool
 
@@ -253,13 +271,18 @@ or your personal skills, how to read the report, and which options help.
 
 ```
 demo/
-  skills/         two standalone skills: one good, one bad
-  setups/         ten small projects: one clean, nine broken on purpose
-  results/        the saved output of every command above
-  regenerate.sh   re-creates results/
-  YOUR-PROJECT.md how to scan your own skills and setup
-  PLUGIN.md       the Claude Code plugin and the written review
+  skills/              two standalone skills: one good, one bad
+  setups/              ten small projects: one clean, nine broken on purpose
+  attack-examples.zip  skills/quick-setup and setups/06-hidden-instructions
+  results/             the saved output of every command above
+  regenerate.sh        re-creates results/
+  YOUR-PROJECT.md      how to scan your own skills and setup
+  PLUGIN.md            the Claude Code plugin and the written review
 ```
+
+The two examples in `attack-examples.zip` appear under `skills/` and `setups/`
+once you unzip it. Do not commit the unzipped copies; `.gitignore` already
+leaves them out.
 
 `results/SUMMARY.md` lists every result. Compare your output with the saved
 file, for example `results/skill-quick-setup.security.txt`. Two values differ

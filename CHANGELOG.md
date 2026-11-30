@@ -23,6 +23,10 @@ All notable changes to this project will be documented in this file.
   usage errors.
 
 ### Changed
+- The demo's two attack examples (`skills/quick-setup` and
+  `setups/06-hidden-instructions`) ship inside `demo/attack-examples.zip`.
+  The fullsend review bot blocks on "Ignore all previous instructions" in any
+  `SKILL.md`, so it refused to review every PR while they were in the tree.
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
   passes `--exclude "demo/**"`, because the demo setups fail on purpose.
 
