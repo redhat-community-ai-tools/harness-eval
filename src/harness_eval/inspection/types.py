@@ -66,6 +66,10 @@ class Finding:
     message_id: str | None = None
     rule_effect: str | None = None
     source_tool: str | None = None
+    # Set only by `harness-security --verify-secrets` on a finding that
+    # reports a literal secret: {"state": verified|rejected|unknown,
+    # "provider": ..., "reason": ...}. Never holds the secret itself.
+    verification: dict[str, str] | None = None
 
 
 def finding_data_field(finding: Finding) -> dict[str, Any]:
@@ -77,6 +81,8 @@ def finding_data_field(finding: Finding) -> dict[str, Any]:
         value = getattr(finding, key)
         if value is not None:
             out[key] = value
+    if finding.verification is not None:
+        out["verification"] = dict(finding.verification)
     return out
 
 
