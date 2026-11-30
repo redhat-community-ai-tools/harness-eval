@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import click
 
 from harness_eval.core.types import ScanLimits
+
+if TYPE_CHECKING:
+    from harness_eval.inspection.types import InspectionResult
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 
@@ -52,6 +55,55 @@ def scan_limits_from(
         max_files=max_files,
         max_depth=max_depth,
     )
+
+
+def since_option(func: _F) -> _F:
+    """Attach ``--since REF``, shared by the scanning commands that can diff a revision."""
+    return click.option(
+        "--since",
+        "since_ref",
+        metavar="REF",
+        default=None,
+        help=(
+            "Report only findings introduced since git REF (branch, tag or commit): the "
+            "target is also scanned as it was at REF and findings that already existed "
+            "there are hidden and counted. Combines with --baseline (applied first)."
+        ),
+    )(func)
+
+
+def _scan_root(path: Path) -> Path:
+    return path if path.is_dir() else path.parent
+
+
+def apply_since(
+    results: list[InspectionResult],
+    target: Path,
+    ref: str,
+    scan: Callable[[Path], list[InspectionResult]],
+    *,
+    exclude: tuple[str, ...],
+    max_file_bytes: int,
+) -> tuple[list[InspectionResult], dict[str, Any]]:
+    """Drop findings that already existed at git *ref*.
+
+    *scan* runs the command's own pipeline (same rules, user config, limits and
+    excludes) on the target as it was at *ref*. Returns the filtered results
+    and the ``since`` summary (ref, revision, suppressed). A target outside a
+    git repository or an unknown ref is a usage error.
+    """
+    from harness_eval.baseline import filter_pre_existing
+    from harness_eval.since import SinceRefError, since_summary, tree_at_ref
+
+    try:
+        with tree_at_ref(target, ref, exclude=exclude, max_file_bytes=max_file_bytes) as tree:
+            base_results = scan(tree.path) if tree.path.exists() else []
+            filtered, dropped = filter_pre_existing(
+                results, base_results, _scan_root(target), _scan_root(tree.path)
+            )
+    except SinceRefError as e:
+        raise click.UsageError(str(e)) from e
+    return filtered, since_summary(tree, dropped)
 
 
 def emit_output(text: str, output_path: str | None) -> None:

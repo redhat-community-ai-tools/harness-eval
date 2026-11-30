@@ -6,16 +6,19 @@ import json as json_mod
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import click
 
 from harness_eval.cli import cli
 from harness_eval.cli._helpers import (
+    apply_since,
     emit_output,
     exclude_option,
     llm_options,
     scan_limit_options,
     scan_limits_from,
+    since_option,
 )
 from harness_eval.core.setup import discover_setup
 from harness_eval.core.types import ParsedComponent
@@ -45,6 +48,7 @@ class _SecurityReport:
     effective_warnings: int
     false_positive_count: int
     downgraded_count: int
+    since: dict[str, Any] | None = None
 
 
 def _parse_adjudication_response(
@@ -231,6 +235,8 @@ def _format_json_security(report: _SecurityReport) -> str:
         findings_list.append(comp_findings)
 
     output["findings"] = findings_list
+    if report.since is not None:
+        output["since"] = report.since
     output["metadata"] = report.metadata.to_dict()
     if report.skip_notices:
         output["skipped_checks"] = report.skip_notices
@@ -270,6 +276,10 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     else:
         click.echo(f"Errors: {raw_errors} | Warnings: {raw_warnings}")
     click.echo(f"Risk Assessment: {report.risk}")
+    if report.since is not None:
+        from harness_eval.since import since_terminal_line
+
+        click.echo(since_terminal_line(report.since))
     click.echo("")
 
     if components_with_findings:
@@ -386,6 +396,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@since_option
 @exclude_option
 @scan_limit_options
 def eval_setup_security(
@@ -403,6 +414,7 @@ def eval_setup_security(
     recursive: bool,
     enforce: str | None,
     baseline_path: str | None,
+    since_ref: str | None,
     exclude: tuple[str, ...],
     max_file_bytes: int,
     max_total_bytes: int,
@@ -423,13 +435,14 @@ def eval_setup_security(
     from harness_eval.inspection.engine import inspect_setup
 
     target = Path(path)
+    limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
     setup = discover_setup(
         name=target.name,
         path=path,
         user_config_dir=user_config,
         recursive=recursive,
         exclude=exclude,
-        limits=scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth),
+        limits=limits,
     )
     security_rules = _security_rules()
     if cve_lookup:
@@ -447,6 +460,30 @@ def eval_setup_security(
         results = filter_baselined(results, bl_data)
 
     results, skip_notices = _clean_results(results)
+
+    since: dict[str, Any] | None = None
+    if since_ref:
+        # After _clean_results, so the skip notices of this scan survive.
+
+        def _scan_at_ref(base: Path) -> list[InspectionResult]:
+            base_setup = discover_setup(
+                name=target.name,
+                path=str(base),
+                user_config_dir=user_config,
+                recursive=recursive,
+                exclude=exclude,
+                limits=limits,
+            )
+            return inspect_setup(base_setup, dict(security_rules))
+
+        results, since = apply_since(
+            results,
+            target,
+            since_ref,
+            _scan_at_ref,
+            exclude=exclude,
+            max_file_bytes=max_file_bytes,
+        )
 
     rubric_results = []
     adjudication_map: dict[str, list[AdjudicatedFinding]] = {}
@@ -597,12 +634,15 @@ def eval_setup_security(
         effective_warnings=effective_warnings,
         false_positive_count=false_positive_count,
         downgraded_count=downgraded_count,
+        since=since,
     )
 
     if fmt == "sarif":
         from harness_eval.output.sarif import format_sarif
 
         sarif_doc = format_sarif(results, sec_metadata)
+        if since is not None:
+            sarif_doc["runs"][0].setdefault("properties", {})["harnessEval.since"] = since
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
     elif fmt == "json":
         emit_output(_format_json_security(report), output_path)

@@ -8,6 +8,7 @@ while baselined ones are suppressed.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from pathlib import Path
 
 from harness_eval.inspection.types import Finding, InspectionResult
@@ -27,6 +28,37 @@ def finding_key(finding: Finding, scan_root: Path | str) -> tuple[str, str, str]
         rel = file
     message = finding.message.replace(str(root), "<root>").replace(str(scan_root), "<root>")
     return (finding.rule_id, rel, hashlib.sha256(message.encode()).hexdigest()[:16])
+
+
+def filter_pre_existing(
+    results: list[InspectionResult],
+    base_results: list[InspectionResult],
+    scan_root: Path | str,
+    base_root: Path | str,
+) -> tuple[list[InspectionResult], int]:
+    """Drop findings whose ``finding_key`` also occurs in *base_results*.
+
+    *scan_root* and *base_root* are the roots each side was scanned from, so
+    a base checkout in a temporary directory matches the working tree. Returns
+    the filtered results and how many findings were dropped.
+    """
+    base_keys = {finding_key(d, base_root) for r in base_results for d in r.diagnostics}
+    filtered: list[InspectionResult] = []
+    dropped = 0
+    for r in results:
+        kept = [d for d in r.diagnostics if finding_key(d, scan_root) not in base_keys]
+        dropped += len(r.diagnostics) - len(kept)
+        filtered.append(
+            replace(
+                r,
+                diagnostics=kept,
+                error_count=sum(1 for d in kept if d.severity.value == "error"),
+                warning_count=sum(1 for d in kept if d.severity.value == "warning"),
+                info_count=sum(1 for d in kept if d.severity.value == "info"),
+                fixable_count=sum(1 for d in kept if d.fix is not None),
+            )
+        )
+    return filtered, dropped
 
 
 def create_baseline(results: list[InspectionResult]) -> dict:

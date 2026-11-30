@@ -14,6 +14,13 @@ All notable changes to this project will be documented in this file.
 - `demo/`: four more example setups (`07-huge-skill`, `08-circular-skills`,
   `09-missing-files`, `10-risky-mcp`) and a scan of one skill folder inside a
   setup, with their saved results.
+- `--since REF` on `harness-autonomy`, `harness-gate`, `harness-security` and
+  `harness-lint` reports only the findings a change introduced: the target is
+  also scanned as it was at the git ref, read into a temporary directory with
+  `git ls-tree` and `git cat-file` (no hooks, working tree untouched), and
+  findings already present there are hidden and counted (`since` in JSON and
+  SARIF). Combines with `--baseline`; unknown refs and non-git targets are
+  usage errors.
 
 ### Changed
 - The demo's two attack examples (`skills/quick-setup` and

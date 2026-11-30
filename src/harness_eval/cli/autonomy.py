@@ -21,6 +21,7 @@ No LLM, no network, no rules loaded from the scanned tree.
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import json as json_mod
 import sys
@@ -38,6 +39,7 @@ from harness_eval.cli._helpers import (
     exclude_option,
     scan_limit_options,
     scan_limits_from,
+    since_option,
 )
 from harness_eval.core.types import ComponentType
 from harness_eval.inspection.types import Finding, InspectionResult, Severity, finding_data_field
@@ -352,6 +354,12 @@ def format_terminal(report: AutonomyReport, setup_name: str) -> str:
         lines.append(f"  fingerprint: {ev.get('setup_fingerprint')}")
         lines.append(f"  revision: {rev}")
         lines.append(f"  rules digest: {(ev.get('rules') or {}).get('digest')}")
+        since = ev.get("since")
+        if since:
+            lines.append(
+                f"  since: {since['ref']} ({str(since['revision'])[:12]}), "
+                f"{since.get('pre_existing', 0)} pre-existing finding(s) not counted"
+            )
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -439,6 +447,7 @@ class _AutonomyCommand(click.Command):
         "pre-existing and do not decide the verdict, so the verdict is about the change."
     ),
 )
+@since_option
 @click.option(
     "--recursive", is_flag=True, help="Recursively search subdirectories for agent configs."
 )
@@ -460,6 +469,7 @@ def harness_autonomy(
     policy_path: str | None,
     baseline_path: str | None,
     compare_path: str | None,
+    since_ref: str | None,
     recursive: bool,
     require_components: bool,
     exclude: tuple[str, ...],
@@ -473,11 +483,14 @@ def harness_autonomy(
     Runs the block and policy rules at gating and provisional tier. Exit 0
     PASS, 1 FAIL (a configuration defect), 2 REVIEW_REQUIRED (a policy fact
     nobody has accepted), 64 usage error (bad path, unknown flag), 70
-    internal error. With --compare <base checkout> only findings the change
-    introduced decide the verdict; the rest are listed as pre-existing.
+    internal error. With --compare <base checkout> or --since <git ref> only
+    findings the change introduced decide the verdict; the rest are listed as
+    pre-existing.
     Never loads an LLM, the network, or rules from the scanned tree.
     """
     t0 = time.monotonic()
+    if compare_path and since_ref:
+        raise click.UsageError("--since and --compare are mutually exclusive; pass one base")
     from harness_eval.config.presets import autonomy_rules
     from harness_eval.core.setup import discover_setup
     from harness_eval.core.types import ScanLimitExceeded
@@ -524,35 +537,54 @@ def harness_autonomy(
 
     pre_existing_keys: set[tuple[str, str, str]] | None = None
     compare_evidence: dict[str, Any] | None = None
-    if compare_path:
-        from harness_eval.baseline import finding_key
-        from harness_eval.output.provenance import git_revision
+    since_evidence: dict[str, Any] | None = None
+    # --since materializes the base from git into a temporary directory that
+    # lives only for the base scan; --compare takes an existing checkout.
+    with contextlib.ExitStack() as stack:
+        if since_ref:
+            from harness_eval.since import SinceRefError, tree_at_ref
 
-        try:
-            base_setup = discover_setup(
-                name=Path(compare_path).name,
-                path=compare_path,
-                recursive=recursive,
-                exclude=exclude,
-                limits=scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth),
+            try:
+                ref_tree = stack.enter_context(
+                    tree_at_ref(target, since_ref, exclude=exclude, max_file_bytes=max_file_bytes)
+                )
+            except SinceRefError as e:
+                raise click.UsageError(str(e)) from e
+            compare_path = str(ref_tree.path)
+            since_evidence = {"ref": since_ref, "revision": ref_tree.revision}
+        if compare_path:
+            from harness_eval.baseline import finding_key
+            from harness_eval.output.provenance import git_revision
+
+            try:
+                base_setup = discover_setup(
+                    name=Path(compare_path).name,
+                    path=compare_path,
+                    recursive=recursive,
+                    exclude=exclude,
+                    limits=scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth),
+                )
+            except ScanLimitExceeded as e:
+                raise click.UsageError(
+                    f"{e}. Raise the limit with --max-file-bytes, --max-total-bytes, "
+                    "--max-files, or --max-depth."
+                ) from e
+            base_results = inspect_setup(
+                base_setup, config_rules, catalog=build_scan_catalog(compare_path)
             )
-        except ScanLimitExceeded as e:
-            raise click.UsageError(
-                f"{e}. Raise the limit with --max-file-bytes, --max-total-bytes, "
-                "--max-files, or --max-depth."
-            ) from e
-        base_results = inspect_setup(
-            base_setup, config_rules, catalog=build_scan_catalog(compare_path)
-        )
-        pre_existing_keys = {
-            finding_key(d, compare_path) for r in base_results for d in r.diagnostics
-        }
-        compare_evidence = {
-            "path": str(Path(compare_path).resolve()),
-            "setup_fingerprint": base_setup.fingerprint,
-            "vcs": {"revision": git_revision(compare_path)},
-            "findings": len(pre_existing_keys),
-        }
+            pre_existing_keys = {
+                finding_key(d, compare_path) for r in base_results for d in r.diagnostics
+            }
+            if since_evidence is not None:
+                since_evidence["setup_fingerprint"] = base_setup.fingerprint
+                since_evidence["findings"] = len(pre_existing_keys)
+            else:
+                compare_evidence = {
+                    "path": str(Path(compare_path).resolve()),
+                    "setup_fingerprint": base_setup.fingerprint,
+                    "vcs": {"revision": git_revision(compare_path)},
+                    "findings": len(pre_existing_keys),
+                }
 
     report = classify(results, grants, target, pre_existing_keys)
     if require_components and not setup.components:
@@ -572,6 +604,9 @@ def harness_autonomy(
     report.evidence = evidence.to_dict()
     if compare_evidence is not None:
         report.evidence["compare"] = compare_evidence
+    if since_evidence is not None:
+        since_evidence["pre_existing"] = len(report.pre_existing)
+        report.evidence["since"] = since_evidence
     if policy_path:
         from harness_eval.output.provenance import file_digest
 
@@ -600,6 +635,8 @@ def harness_autonomy(
         }
         if report.no_components:
             autonomy_props["no_components"] = True
+        if report.evidence.get("since"):
+            autonomy_props["since"] = report.evidence["since"]
         sarif_doc["runs"][0].setdefault("properties", {})["harnessEval.autonomy"] = autonomy_props
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
     elif fmt == "json":

@@ -88,10 +88,17 @@ should have:
   exact list is generated into
   [`docs/rules-reference.md`](docs/rules-reference.md#rules-harness-autonomy-runs)
   and changes only when a rule changes its own declaration.
-- **About the change, not the history.** With `--compare <checkout of the base
-  revision>` only findings the change introduced decide the verdict; the rest
-  are listed under `pre_existing`. The GitHub Action does this on pull requests
-  by default.
+- **About the change, not the history.** With `--since <git ref>` (or
+  `--compare <checkout of the base revision>`) only findings the change
+  introduced decide the verdict; the rest are listed under `pre_existing`.
+  `--since` reads the base from git into a temporary directory, without
+  touching the working tree or running hooks. The GitHub Action does this on
+  pull requests by default.
+
+  ```bash
+  harness-eval harness-autonomy . --since origin/main
+  ```
+
 - **Three outcomes.** `PASS` (exit 0): no defect, no unaccepted policy fact.
   `FAIL` (exit 1): a defect; the change is wrong. `REVIEW_REQUIRED` (exit 2):
   the change introduces a policy fact that a person has not accepted yet.
@@ -233,6 +240,13 @@ techniques and OWASP / MITRE ATLAS mappings is in
 - **Adopt incrementally**: `harness-eval baseline . --output .harness-eval-baseline.json`,
   then `--baseline` on any command. `harness-autonomy` counts suppressed
   findings in its coverage block instead of hiding them.
+- **Report only what a change added**: `--since origin/main` on
+  `harness-autonomy`, `harness-gate`, `harness-security` and `harness-lint`
+  also scans the target as it was at that git ref and hides findings that
+  already existed there (autonomy lists them as `pre_existing`). The count is
+  printed and recorded as `since` in JSON and SARIF. It combines with
+  `--baseline`, which is applied first; an unknown ref or a target outside a
+  git repository is a usage error.
 - **Exclude files**: `--exclude "vendor/**"` (repeatable). `.env`,
   `credentials` paths and `*.pem` / `*.key` / `id_rsa` are excluded by default.
 - **Report without failing**: `--enforce advisory` on lint and security.
