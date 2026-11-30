@@ -3,6 +3,10 @@ from __future__ import annotations
 import logging
 import re
 from pathlib import PurePath
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from harness_eval.inspection.types import InspectionResult
 
 logger = logging.getLogger(__name__)
 
@@ -162,3 +166,43 @@ def is_suppressed(
             return True
 
     return False
+
+
+def inline_suppressed_count(results: list[InspectionResult]) -> int:
+    """How many findings inline ``evaluator-ignore`` comments hid across *results*."""
+    return sum(r.suppression_count for r in results)
+
+
+def include_suppressed(results: list[InspectionResult]) -> list[InspectionResult]:
+    """Results with the inline-suppressed findings merged back into ``diagnostics``.
+
+    The merged findings keep ``suppressed=True`` so every output format can
+    mark them, and they count toward the error, warning and info totals, so
+    ``--fail-on-*`` and the autonomy verdict see them. ``suppression_count``
+    is kept, so the report can still say how many were suppressed.
+    """
+    from harness_eval.inspection.types import InspectionResult, Severity
+
+    merged: list[InspectionResult] = []
+    for r in results:
+        if not r.suppressed_diagnostics:
+            merged.append(r)
+            continue
+        diags = [*r.diagnostics, *r.suppressed_diagnostics]
+        merged.append(
+            InspectionResult(
+                target_path=r.target_path,
+                target_name=r.target_name,
+                tokens=r.tokens,
+                target_type=r.target_type,
+                diagnostics=diags,
+                rules_run=r.rules_run,
+                error_count=sum(1 for d in diags if d.severity == Severity.ERROR),
+                warning_count=sum(1 for d in diags if d.severity == Severity.WARNING),
+                info_count=sum(1 for d in diags if d.severity == Severity.INFO),
+                fixable_count=sum(1 for d in diags if d.fix is not None),
+                suppression_count=r.suppression_count,
+                suppressed_diagnostics=list(r.suppressed_diagnostics),
+            )
+        )
+    return merged

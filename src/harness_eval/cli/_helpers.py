@@ -29,6 +29,38 @@ def exclude_option(func: _F) -> _F:
     )(func)
 
 
+def show_suppressed_option(func: _F) -> _F:
+    """Attach ``--show-suppressed``, shared by harness-autonomy, -lint and -security."""
+    return click.option(
+        "--show-suppressed",
+        is_flag=True,
+        help=(
+            "Also report findings that evaluator-ignore comments in the scanned files "
+            "suppressed, marked as suppressed. They then count toward the exit code."
+        ),
+    )(func)
+
+
+def suppression_notice(count: int, shown: bool) -> str | None:
+    """The line telling a reader that the scanned files suppressed findings.
+
+    None when nothing was suppressed. A scanned file can hide its own
+    non-block findings with an inline comment, so the count is always shown.
+    """
+    if count <= 0:
+        return None
+    noun = "finding" if count == 1 else "findings"
+    if shown:
+        return (
+            f"{count} {noun} suppressed by comments in the scanned files "
+            "(listed, marked suppressed, and counted toward the exit code)"
+        )
+    return (
+        f"{count} {noun} suppressed by comments in the scanned files "
+        "(rerun with --show-suppressed to list them)"
+    )
+
+
 def scan_limit_options(func: _F) -> _F:
     """Attach the scan-limit options shared by every command that discovers a setup.
 

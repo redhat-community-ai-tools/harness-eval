@@ -75,6 +75,8 @@ def filter_baselined(
                 error_count=sum(1 for d in new_diags if d.severity.value == "error"),
                 warning_count=sum(1 for d in new_diags if d.severity.value == "warning"),
                 info_count=sum(1 for d in new_diags if d.severity.value == "info"),
+                suppression_count=r.suppression_count,
+                suppressed_diagnostics=r.suppressed_diagnostics,
             )
         )
     return filtered

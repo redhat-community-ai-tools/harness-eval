@@ -16,6 +16,8 @@ from harness_eval.cli._helpers import (
     llm_options,
     scan_limit_options,
     scan_limits_from,
+    show_suppressed_option,
+    suppression_notice,
 )
 from harness_eval.core.setup import discover_setup
 from harness_eval.core.types import ParsedComponent
@@ -45,6 +47,8 @@ class _SecurityReport:
     effective_warnings: int
     false_positive_count: int
     downgraded_count: int
+    inline_suppressed: int = 0
+    show_suppressed: bool = False
 
 
 def _parse_adjudication_response(
@@ -123,6 +127,7 @@ def _clean_results(
             if not (d.rule_id in skip_rules and d.severity.value == "info")
             and d.rule_id not in non_security_rules
         ]
+        suppressed = [d for d in r.suppressed_diagnostics if d.rule_id not in non_security_rules]
         cleaned.append(
             InspectionResult(
                 target_path=r.target_path,
@@ -135,7 +140,8 @@ def _clean_results(
                 warning_count=sum(1 for d in filtered if d.severity.value == "warning"),
                 info_count=sum(1 for d in filtered if d.severity.value == "info"),
                 fixable_count=sum(1 for d in filtered if d.fix is not None),
-                suppression_count=r.suppression_count,
+                suppression_count=len(suppressed),
+                suppressed_diagnostics=suppressed,
             )
         )
     return cleaned, skip_notices
@@ -197,6 +203,8 @@ def _format_json_security(report: _SecurityReport) -> str:
         "raw_errors": raw_errors,
         "raw_warnings": raw_warnings,
         "semantic_issues": total_semantic,
+        "inline_suppressed": report.inline_suppressed,
+        "show_suppressed": report.show_suppressed,
     }
     if report.adjudicated:
         output["confirmed_errors"] = report.effective_errors
@@ -270,6 +278,9 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     else:
         click.echo(f"Errors: {raw_errors} | Warnings: {raw_warnings}")
     click.echo(f"Risk Assessment: {report.risk}")
+    notice = suppression_notice(report.inline_suppressed, report.show_suppressed)
+    if notice:
+        click.echo(notice)
     click.echo("")
 
     if components_with_findings:
@@ -288,6 +299,8 @@ def _format_terminal_security(report: _SecurityReport) -> None:
             for d in r.diagnostics:
                 sev = "FAIL" if d.severity.value == "error" else "WARNING"
                 short_rule = d.rule_id.split("/", 1)[-1]
+                if d.suppressed:
+                    short_rule += " (suppressed)"
                 af = adj_by_msg.get(d.message)
                 if af and af.is_false_positive:
                     click.echo(
@@ -386,6 +399,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@show_suppressed_option
 @exclude_option
 @scan_limit_options
 def eval_setup_security(
@@ -403,6 +417,7 @@ def eval_setup_security(
     recursive: bool,
     enforce: str | None,
     baseline_path: str | None,
+    show_suppressed: bool,
     exclude: tuple[str, ...],
     max_file_bytes: int,
     max_total_bytes: int,
@@ -412,7 +427,9 @@ def eval_setup_security(
     """Security audit: every policy and heuristic (signal) rule plus the
     security-category block rules, with optional LLM adjudication and review.
     Heuristic findings are claims to read, not verdicts; this command never
-    decides a merge on its own (see harness-autonomy)."""
+    decides a merge on its own (see harness-autonomy). Findings that
+    evaluator-ignore comments in the scanned files suppressed are counted;
+    --show-suppressed lists them and counts them toward --fail-on-*."""
     if enforce and (fail_on_error or fail_on_warning):
         raise click.UsageError(
             "--enforce is mutually exclusive with --fail-on-error and --fail-on-warning"
@@ -437,6 +454,10 @@ def eval_setup_security(
         # semantics: actionable CVE findings participate in --fail-on-error.
         security_rules["security/cve-lookup"] = "error"
     results = inspect_setup(setup, security_rules)
+    if show_suppressed:
+        from harness_eval.inspection.suppression import include_suppressed
+
+        results = include_suppressed(results)
 
     if baseline_path:
         import json as _json_bl
@@ -447,6 +468,9 @@ def eval_setup_security(
         results = filter_baselined(results, bl_data)
 
     results, skip_notices = _clean_results(results)
+    from harness_eval.inspection.suppression import inline_suppressed_count
+
+    inline_suppressed = inline_suppressed_count(results)
 
     rubric_results = []
     adjudication_map: dict[str, list[AdjudicatedFinding]] = {}
@@ -597,12 +621,14 @@ def eval_setup_security(
         effective_warnings=effective_warnings,
         false_positive_count=false_positive_count,
         downgraded_count=downgraded_count,
+        inline_suppressed=inline_suppressed,
+        show_suppressed=show_suppressed,
     )
 
     if fmt == "sarif":
         from harness_eval.output.sarif import format_sarif
 
-        sarif_doc = format_sarif(results, sec_metadata)
+        sarif_doc = format_sarif(results, sec_metadata, show_suppressed=show_suppressed)
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
     elif fmt == "json":
         emit_output(_format_json_security(report), output_path)

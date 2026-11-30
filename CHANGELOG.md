@@ -14,6 +14,14 @@ All notable changes to this project will be documented in this file.
 - `demo/`: four more example setups (`07-huge-skill`, `08-circular-skills`,
   `09-missing-files`, `10-risky-mcp`) and a scan of one skill folder inside a
   setup, with their saved results.
+- `harness-security`, `harness-lint` and `harness-autonomy` report how many
+  findings `evaluator-ignore` comments in the scanned files suppressed, so a
+  skill cannot hide its own findings silently. The count is in the terminal
+  output, JSON (`inline_suppressed`) and SARIF (`inlineSuppressed`).
+- `--show-suppressed` on `harness-security`, `harness-lint` and
+  `harness-autonomy` lists those findings, marked as suppressed
+  (`"suppressed": true` in JSON, an `inSource` SARIF suppression), and counts
+  them toward `--fail-on-*`, `--enforce strict` and the autonomy verdict.
 
 ### Changed
 - The demo's two attack examples (`skills/quick-setup` and

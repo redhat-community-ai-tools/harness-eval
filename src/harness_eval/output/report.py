@@ -84,16 +84,18 @@ def _compress_findings(diagnostics: list) -> list[str]:
 
     A rule can report at more than one severity (a broken reference and an
     unverified one), so the group key includes it: labelling the whole rule by
-    its first finding would show an error as a warning.
+    its first finding would show an error as a warning. Findings an inline
+    comment suppressed (listed with ``--show-suppressed``) form their own
+    group, tagged ``(suppressed)``.
     """
-    by_rule: dict[tuple[str, str], list] = defaultdict(list)
+    by_rule: dict[tuple[str, str, bool], list] = defaultdict(list)
     for d in diagnostics:
-        by_rule[(d.rule_id, d.severity.value)].append(d)
+        by_rule[(d.rule_id, d.severity.value, d.suppressed)].append(d)
 
     compressed: list[str] = []
-    for (rule_id, severity), findings in by_rule.items():
+    for (rule_id, severity, suppressed), findings in by_rule.items():
         label = "FAIL" if severity == "error" else ("INFO" if severity == "info" else "WARNING")
-        short_id = _shorten_rule_id(rule_id)
+        short_id = _shorten_rule_id(rule_id) + (" (suppressed)" if suppressed else "")
         if len(findings) <= 2:
             for d in findings:
                 compressed.append(f"  {label:<8} {short_id}: {d.message}")
@@ -111,8 +113,12 @@ def _compress_findings(diagnostics: list) -> list[str]:
 def format_terminal(
     system: SystemReport,
     inspection_results: list[InspectionResult],
+    notice: str | None = None,
 ) -> str:
-    """Format a full assessment report for terminal output."""
+    """Format a full assessment report for terminal output.
+
+    *notice* (the inline-suppression count line) is printed under the summary.
+    """
     lines: list[str] = []
 
     lines.append(f"{'=' * 60}")
@@ -139,6 +145,8 @@ def format_terminal(
 
     fixable_note = f" ({total_fixable} auto-fixable)" if total_fixable else ""
     lines.append(f"Summary: {', '.join(summary_parts)}{fixable_note}")
+    if notice:
+        lines.append(notice)
 
     top_issues = sorted(
         all_diags,
@@ -157,7 +165,8 @@ def format_terminal(
                 if d.location.start_line
                 else d.location.file
             )
-            lines.append(f"  {i}. [{sev}] {d.rule_id} in {loc}")
+            tag = " (suppressed)" if d.suppressed else ""
+            lines.append(f"  {i}. [{sev}] {d.rule_id}{tag} in {loc}")
     lines.append("")
 
     lines.append("Legend:")

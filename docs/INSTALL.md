@@ -19,6 +19,7 @@ Run:
 ```bash
 harness-eval harness-autonomy .                     # decidable checks for auto-merge; exit 0 PASS, 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error
 harness-eval harness-autonomy . --policy policy.yaml --format json   # with a trusted policy file; JSON carries coverage + evidence
+harness-eval harness-autonomy . --show-suppressed   # let findings hidden by evaluator-ignore comments decide the verdict
 harness-eval harness-lint .                         # quality lint: advice rules + system analysis
 harness-eval harness-lint . --all                   # every one of the 93 rules
 harness-eval harness-lint . --rules-from-target     # also load YAML from <path>/.harness-eval/rules
@@ -27,6 +28,7 @@ harness-eval harness-lint . --fail-on-error         # exit code 1 on errors (CI 
 harness-eval harness-lint . --fail-on-warning       # exit code 1 on any finding (strict)
 harness-eval harness-lint . --format sarif          # SARIF output for GitHub code scanning
 harness-eval harness-lint . --format json           # JSON output for scripts
+harness-eval harness-lint . --show-suppressed       # also list findings hidden by evaluator-ignore comments
 
 # Resource limits on the agent-setup files a scan reads (all scanning commands)
 harness-eval harness-lint . --max-total-bytes 500000000 --max-files 200000
@@ -37,6 +39,7 @@ harness-eval harness-security .                     # policy + heuristic securit
 harness-eval harness-security . --cve               # add networked OSV vulnerability lookup
 harness-eval harness-security . --review            # security scan + LLM semantic review (requires [llm] extra)
 harness-eval harness-security . --fail-on-warning   # exit code 1 on any security finding
+harness-eval harness-security . --show-suppressed   # list (and count) findings hidden by evaluator-ignore comments
 harness-eval rules                          # list all 93 rules
 harness-eval rules --effect block           # list the decidable-defect rules
 harness-eval rules --category security      # list security rules only
@@ -66,7 +69,7 @@ Optional: YARA malware signature scanning for security: `pip install harness-eva
 
 ### Suppressing false positives
 
-Add `<!-- evaluator-ignore: rule/id -->` to any file for file-wide suppression, or `<!-- evaluator-ignore-next-line: rule/id -->` for a single line. In YAML and TOML files, use the hash-comment form instead: `# evaluator-ignore: rule/id` (file-wide) or `# evaluator-ignore-next-line: rule/id` (next line). **Note:** `block`-effect rules are immune to inline suppression — the scanned file cannot waive its own blocking defects. Use `--baseline` for incremental adoption, `--exclude` to skip files, or `--enforce advisory` to report without failing CI. See the [README](../README.md#suppressing-findings) for details.
+Add `<!-- evaluator-ignore: rule/id -->` to any file for file-wide suppression, or `<!-- evaluator-ignore-next-line: rule/id -->` for a single line. In YAML and TOML files, use the hash-comment form instead: `# evaluator-ignore: rule/id` (file-wide) or `# evaluator-ignore-next-line: rule/id` (next line). **Note:** `block`-effect rules are immune to inline suppression — the scanned file cannot waive its own blocking defects. `harness-security`, `harness-lint` and `harness-autonomy` always report how many findings inline comments suppressed; pass `--show-suppressed` to list them, marked as suppressed, and count them toward the exit code. Use `--baseline` for incremental adoption, `--exclude` to skip files, or `--enforce advisory` to report without failing CI. See the [README](../README.md#suppressing-findings) for details.
 
 ## GitHub Action
 

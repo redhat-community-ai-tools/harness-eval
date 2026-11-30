@@ -78,6 +78,10 @@ def _build_result(finding: Finding, rule_index: dict[str, int], scan_root: str) 
     evidence = finding_data_field(finding)
     if evidence:
         result.setdefault("properties", {}).update(evidence)
+    if finding.suppressed:
+        # Listed with --show-suppressed: an evaluator-ignore comment in the
+        # scanned file hid it. SARIF consumers treat it as suppressed in source.
+        result["suppressions"] = [{"kind": "inSource"}]
     return result
 
 
@@ -85,6 +89,7 @@ def format_sarif(
     inspection_results: list[InspectionResult],
     metadata: EvalMetadata | None = None,
     scan_root: str | None = None,
+    show_suppressed: bool = False,
 ) -> dict:
     root = str(Path(scan_root).resolve()) if scan_root else os.getcwd()
     all_findings = [d for r in inspection_results for d in r.diagnostics]
@@ -135,6 +140,12 @@ def format_sarif(
             "inventoryFiles": evidence.inventory_files,
             "excludes": list(evidence.excludes),
         }
+
+    inline_suppressed = sum(r.suppression_count for r in inspection_results)
+    if evidence is not None or inline_suppressed or show_suppressed:
+        props = run.setdefault("properties", {})
+        props["inlineSuppressed"] = inline_suppressed
+        props["inlineSuppressedShown"] = show_suppressed
 
     return {
         "$schema": SARIF_SCHEMA,
