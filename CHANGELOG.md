@@ -14,6 +14,14 @@ All notable changes to this project will be documented in this file.
 - `demo/`: four more example setups (`07-huge-skill`, `08-circular-skills`,
   `09-missing-files`, `10-risky-mcp`) and a scan of one skill folder inside a
   setup, with their saved results.
+- `harness-security` and `harness-lint` scan a skill or setup before it lands
+  in your project: the target can be an `https://` Git URL (shallow clone),
+  an `https://` URL ending in `.zip`, or a local `.zip`, and `--subdir DIR`
+  scans one directory inside it. Only `https://` is accepted. Git runs without
+  a shell, hooks, submodules, symlinks or non-HTTPS transports; zip members
+  are checked for absolute paths, `..`, symlinks and the scan limits before
+  any write. The temporary copy is always deleted, and reports name the URL
+  or zip with paths relative to the scanned root.
 
 ### Changed
 - The demo's two attack examples (`skills/quick-setup` and

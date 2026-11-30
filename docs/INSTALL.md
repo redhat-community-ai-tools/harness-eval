@@ -37,6 +37,12 @@ harness-eval harness-security .                     # policy + heuristic securit
 harness-eval harness-security . --cve               # add networked OSV vulnerability lookup
 harness-eval harness-security . --review            # security scan + LLM semantic review (requires [llm] extra)
 harness-eval harness-security . --fail-on-warning   # exit code 1 on any security finding
+
+# Check a skill or setup before it lands in your project (harness-security and harness-lint)
+harness-eval harness-security https://github.com/owner/repo                    # shallow clone of the default branch
+harness-eval harness-security https://github.com/owner/repo --subdir skills/pdf  # one directory inside it
+harness-eval harness-security my-skill.zip                                     # a local zip
+harness-eval harness-lint https://example.com/downloads/my-skill.zip           # a zip download
 harness-eval rules                          # list all 93 rules
 harness-eval rules --effect block           # list the decidable-defect rules
 harness-eval rules --category security      # list security rules only
@@ -57,6 +63,21 @@ never counts. The defaults are 10 MB per file, 250 MB total, 100,000 files, and
 directory depth 50. `harness-autonomy`, `harness-lint`, `harness-gate`, `harness-security`,
 `harness-review`, and `baseline` all accept
 `--max-file-bytes`, `--max-total-bytes`, `--max-files`, and `--max-depth`.
+
+`harness-security` and `harness-lint` also take a target that is not a local
+directory: an `https://` Git URL, an `https://` URL ending in `.zip`, or a local
+`.zip` file. `--subdir DIR` scans one directory inside it. The target is copied
+into a temporary directory that is deleted when the scan ends, and reports name
+the URL or zip, with file paths relative to the scanned root. Only `https://`
+is accepted (`file://`, `ssh://`, `git://`, `ext::` and `user@host:` addresses
+are refused). Git runs as a shallow `git clone` of the default branch with no
+shell, every transport but HTTPS disabled, hooks, submodules and LFS downloads
+off, symlinks checked out as plain files, and a 5-minute timeout. A zip is
+checked before anything is written: absolute paths and `..` are refused,
+symlink members are skipped, and the scan limits above apply to each member's
+declared size and to the bytes actually written; a zip download stops at
+`--max-total-bytes`. Nothing from the downloaded content runs. `--fix`,
+`--watch` and `--rules-from-target` work only on a local directory.
 
 `harness-review` and `harness-security --review` need an LLM: `--provider gemini` (`GEMINI_API_KEY`) or `anthropic` (`ANTHROPIC_API_KEY`) with the `[llm]` extra, or `--provider openai` (`OPENAI_API_KEY`, `OPENAI_BASE_URL` or `--base-url`) against OpenAI, Azure OpenAI, vLLM, Ollama, LiteLLM or any other OpenAI-compatible server, with no extra.
 

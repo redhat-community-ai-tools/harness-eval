@@ -17,6 +17,13 @@ from harness_eval.cli._helpers import (
     scan_limit_options,
     scan_limits_from,
 )
+from harness_eval.cli._target import (
+    ScanTargetType,
+    open_target,
+    relabel_results,
+    relabel_sarif,
+    subdir_option,
+)
 from harness_eval.core.setup import discover_setup
 from harness_eval.core.types import ParsedComponent
 from harness_eval.inspection.types import (
@@ -329,7 +336,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
 
 
 @cli.command("harness-security")
-@click.argument("path", type=click.Path(exists=True))
+@click.argument("path", type=ScanTargetType())
 @click.option(
     "--format", "fmt", type=click.Choice(["terminal", "json", "sarif"]), default="terminal"
 )
@@ -386,6 +393,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@subdir_option
 @exclude_option
 @scan_limit_options
 def eval_setup_security(
@@ -403,6 +411,7 @@ def eval_setup_security(
     recursive: bool,
     enforce: str | None,
     baseline_path: str | None,
+    subdir: str | None,
     exclude: tuple[str, ...],
     max_file_bytes: int,
     max_total_bytes: int,
@@ -412,7 +421,12 @@ def eval_setup_security(
     """Security audit: every policy and heuristic (signal) rule plus the
     security-category block rules, with optional LLM adjudication and review.
     Heuristic findings are claims to read, not verdicts; this command never
-    decides a merge on its own (see harness-autonomy)."""
+    decides a merge on its own (see harness-autonomy).
+
+    \b
+    PATH is a local directory, a .zip file, or an https:// URL: a Git
+    repository (shallow clone of the default branch) or a .zip download.
+    Add --subdir to scan one directory inside a URL or zip target."""
     if enforce and (fail_on_error or fail_on_warning):
         raise click.UsageError(
             "--enforce is mutually exclusive with --fail-on-error and --fail-on-warning"
@@ -422,21 +436,22 @@ def eval_setup_security(
     from harness_eval.config.presets import security_rules as _security_rules
     from harness_eval.inspection.engine import inspect_setup
 
-    target = Path(path)
+    limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
+    target = open_target(path, subdir, limits)
     setup = discover_setup(
-        name=target.name,
-        path=path,
+        name=target.setup_name,
+        path=str(target.path),
         user_config_dir=user_config,
         recursive=recursive,
         exclude=exclude,
-        limits=scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth),
+        limits=limits,
     )
     security_rules = _security_rules()
     if cve_lookup:
         # Opting into the networked OSV check must preserve security-gate
         # semantics: actionable CVE findings participate in --fail-on-error.
         security_rules["security/cve-lookup"] = "error"
-    results = inspect_setup(setup, security_rules)
+    results = relabel_results(inspect_setup(setup, security_rules), target)
 
     if baseline_path:
         import json as _json_bl
@@ -602,7 +617,7 @@ def eval_setup_security(
     if fmt == "sarif":
         from harness_eval.output.sarif import format_sarif
 
-        sarif_doc = format_sarif(results, sec_metadata)
+        sarif_doc = relabel_sarif(format_sarif(results, sec_metadata), target)
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
     elif fmt == "json":
         emit_output(_format_json_security(report), output_path)
