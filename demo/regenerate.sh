@@ -7,14 +7,6 @@ set -u
 cd "$(dirname "$0")" || exit 1
 CLI="${HARNESS_EVAL:-uvx harness-eval@8.1.0}"
 
-# The attack examples ship zipped (see README.md). Extract them for this run
-# and remove them again afterwards, unless they were already there.
-extracted=""
-if [ ! -d skills/quick-setup ] || [ ! -d setups/06-hidden-instructions ]; then
-  python3 -m zipfile -e attack-examples.zip . || exit 1
-  extracted=1
-fi
-
 rm -rf results
 mkdir -p results
 summary=results/SUMMARY.md
@@ -59,19 +51,12 @@ lint setups/02-silent-typos 02-silent-typos --all
 lint setups/03-messy-skills 03-messy-skills
 security setups/04-leaky-skill 04-leaky-skill
 security setups/05-risky-settings 05-risky-settings
-security setups/06-hidden-instructions 06-hidden-instructions
 lint setups/07-huge-skill 07-huge-skill
 lint setups/08-circular-skills 08-circular-skills
 lint setups/09-missing-files 09-missing-files --all
 security setups/10-risky-mcp 10-risky-mcp
 lint skills/commit-message skill-commit-message
 security skills/commit-message skill-commit-message
-lint skills/quick-setup skill-quick-setup
-security skills/quick-setup skill-quick-setup
 lint setups/07-huge-skill/.claude/skills/api-guide skill-api-guide
 security setups/07-huge-skill/.claude/skills/api-guide skill-api-guide
 cat "$summary"
-
-if [ -n "$extracted" ]; then
-  rm -rf skills/quick-setup setups/06-hidden-instructions
-fi
