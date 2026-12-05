@@ -17,6 +17,8 @@ AI agent setup evaluation tool. See [`README.md`](README.md) for usage, features
 
 Every PR that adds a feature, fixes a bug, or changes behavior must include a CHANGELOG.md entry under `[Unreleased]`. Add it in the appropriate subsection (Added, Changed, Fixed, Removed). One line per change. Soft-wrap long entries at ~80 characters with a 2-space continuation indent to match the existing style.
 
+To reduce merge conflicts when multiple PRs are open, append new entries at the end of the appropriate subsection (just before the next `###` header or the next `## [version]` heading), not at the top.
+
 To cut a release: `uv run scripts/release.py minor` (or `patch`/`major`). This moves unreleased entries to a dated version, bumps pyproject.toml, commits, and tags.
 
 ## Before committing
