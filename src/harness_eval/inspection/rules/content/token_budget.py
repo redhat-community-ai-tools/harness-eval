@@ -10,7 +10,7 @@ from harness_eval.inspection.types import (
     RuleMeta,
     Severity,
 )
-from harness_eval.utils.tokens import count_tokens
+from harness_eval.utils.tokens import count_tokens, is_fallback
 
 DEFAULT_CONTEXT_BUDGET = 25000
 DEFAULT_CONCURRENT_SKILLS = 5
@@ -51,11 +51,12 @@ class TokenBudget:
         body_tokens = count_tokens(skill.body) if skill.body else 0
 
         if body_tokens > budget:
+            token_str = f"~{body_tokens}" if is_fallback() else str(body_tokens)
             context.report(
                 ReportDescriptor(
                     message_id="over_budget",
                     data={
-                        "tokens": str(body_tokens),
+                        "tokens": token_str,
                         "budget": str(budget),
                         "context_budget": str(DEFAULT_CONTEXT_BUDGET),
                         "concurrent": str(concurrent),
