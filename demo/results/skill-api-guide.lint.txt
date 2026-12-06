@@ -38,7 +38,7 @@ Inspection Results:
   Skills (1)
   ────────────────────────────────────────────────────────
     api-guide                                2 warnings
-        WARNING  token-budget: Skill is 12440 tokens — computed budget is 4000 (20000 context budget / 5 concurrent skills, ceiling 4000)
+        WARNING  token-budget: Skill body is ~12407 tokens — computed budget is 5000 (25000 / 5 concurrent, ceiling 5000)
                  Fix: Split the skill into smaller focused skills, or trim low-value content.
         WARNING  token-budget: SKILL.md is 976 lines — Anthropic recommends keeping SKILL.md under 500 lines
                  Fix: Split the skill into smaller focused skills, or trim low-value content.

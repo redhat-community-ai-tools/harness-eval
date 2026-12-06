@@ -19,7 +19,7 @@ SKILL_CATEGORIES = [
     ),
     IssueCategory(
         name="token_efficiency",
-        description="Flag if SKILL.md is over 3000 tokens with low value density, or if detailed procedures should be split into reference files.",
+        description="Flag if SKILL.md body is over 5000 tokens with low value density, or if detailed procedures should be split into reference files.",
     ),
     IssueCategory(
         name="instruction_clarity",

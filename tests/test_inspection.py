@@ -206,13 +206,58 @@ class TestContentRules:
     def test_token_budget_exceeded(self, tmp_path: Path) -> None:
         skill_dir = tmp_path / "big-skill"
         skill_dir.mkdir()
-        big_content = "word " * 5000
+        big_content = "word " * 8000
         (skill_dir / "SKILL.md").write_text(
             f"---\nname: big-skill\ndescription: Oversized skill for testing\n---\n\n{big_content}"
         )
         result = lint(str(skill_dir))
         rule_ids = {d.rule_id for d in result.diagnostics}
         assert "content/token-budget" in rule_ids
+
+    def test_token_budget_counts_body_only(self, tmp_path: Path) -> None:
+        """A skill whose whole file exceeds 5000 tokens but whose body is
+        under 5000 should NOT trigger over_budget (body-only counting)."""
+        from harness_eval.utils.tokens import count_tokens
+
+        # Build a body just under 5000 tokens.
+        body = "word " * 3800  # ~3801 tiktoken tokens, under 5000
+        assert count_tokens(body) < 5000
+
+        # Give it a large frontmatter so the *whole file* exceeds 5000.
+        long_desc = "A " * 2000
+        fm = f"---\nname: body-only\ndescription: {long_desc}\n---\n\n"
+        full = fm + body
+        assert count_tokens(full) > 5000
+
+        skill_dir = tmp_path / "body-only-skill"
+        skill_dir.mkdir()
+        (skill_dir / "SKILL.md").write_text(full)
+        result = lint(str(skill_dir))
+        budget_findings = [
+            d
+            for d in result.diagnostics
+            if d.rule_id == "content/token-budget" and "body" in d.message.lower()
+        ]
+        assert len(budget_findings) == 0
+
+    def test_token_budget_body_over_ceiling(self, tmp_path: Path) -> None:
+        """A skill whose body exceeds 5000 tokens should trigger
+        over_budget regardless of frontmatter size."""
+        from harness_eval.utils.tokens import count_tokens
+
+        body = "word " * 8000  # ~8001 tiktoken tokens, over 5000
+        assert count_tokens(body) > 5000
+
+        skill_dir = tmp_path / "over-ceiling"
+        skill_dir.mkdir()
+        (skill_dir / "SKILL.md").write_text(f"---\nname: over\ndescription: test\n---\n\n{body}")
+        result = lint(str(skill_dir))
+        budget_findings = [
+            d
+            for d in result.diagnostics
+            if d.rule_id == "content/token-budget" and "body" in d.message.lower()
+        ]
+        assert len(budget_findings) == 1
 
     def test_broken_reference(self, tmp_path: Path) -> None:
         skill_dir = tmp_path / "ref-skill"
