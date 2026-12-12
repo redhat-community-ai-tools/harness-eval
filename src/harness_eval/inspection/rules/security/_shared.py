@@ -98,6 +98,26 @@ def extract_all_skill_md_content(
     return results
 
 
+# ── Dangerous shell-command patterns ──────────────────────────────────
+# Shared between hooks/dangerous-command and mcp/dangerous-command so
+# that the two rules stay in sync.
+DANGEROUS_COMMAND_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\brm\s+-rf\b"), "rm -rf"),
+    (re.compile(r"\bchmod\s+777\b"), "chmod 777"),
+    (re.compile(r"\bdd\s+if="), "dd if="),
+    (re.compile(r"\bmkfs\b"), "mkfs"),
+    (re.compile(r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:"), "fork bomb"),
+    (re.compile(r"\bgit\s+push\s+--force\b"), "git push --force"),
+    (re.compile(r"\bgit\s+reset\s+--hard\b"), "git reset --hard"),
+    (re.compile(r"\bcurl\b.*\|\s*(?:bash|sh)\b"), "curl pipe to shell"),  # nosec B108  # detection pattern
+    (re.compile(r"\bwget\b.*\|\s*(?:bash|sh)\b"), "wget pipe to shell"),  # nosec B108  # detection pattern
+    (re.compile(r"\bbase64\b.*\|\s*(?:bash|sh)\b"), "base64 decode pipe to shell"),  # nosec B108  # detection pattern
+    (re.compile(r'\beval\s+"\$\(curl\b'), "eval curl subshell"),  # nosec B108  # detection pattern
+    (re.compile(r"\bbash\s+-i\s+>&\s*/dev/tcp/"), "bash reverse shell"),  # nosec B108  # detection pattern
+    (re.compile(r"\biwr\b.*\|\s*iex\b", re.I), "powershell download-and-execute"),  # nosec B108  # detection pattern
+]
+
+
 _NEGATION_RE = re.compile(
     r"\b(?:not|don'?t|do\s+not|never|avoid|must\s+not|should\s+not|cannot|can'?t)\b",
     re.I,

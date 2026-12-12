@@ -6,6 +6,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -18,7 +19,7 @@ _capabilities_cache: CapabilityTaxonomy | None = None
 class CapabilityTaxonomy:
     """Structured access to the capabilities taxonomy."""
 
-    _raw: dict[str, object] = field(repr=False)
+    _raw: dict[str, Any] = field(repr=False)
 
     def python_sources(self, category: str) -> set[str]:
         sources = self._raw.get("sources", {})

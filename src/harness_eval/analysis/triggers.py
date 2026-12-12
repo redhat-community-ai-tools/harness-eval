@@ -30,8 +30,9 @@ def analyze_triggers(setup: Setup) -> TriggerReport:
 
     for comp in skills:
         desc = ""
-        if comp.frontmatter and isinstance(comp.frontmatter.get("description"), str):
-            desc = comp.frontmatter["description"]
+        _raw_desc = comp.frontmatter.get("description") if comp.frontmatter else None
+        if isinstance(_raw_desc, str):
+            desc = _raw_desc
 
         if desc:
             report.skills_with_description += 1

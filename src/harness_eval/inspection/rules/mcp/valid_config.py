@@ -12,7 +12,7 @@ from harness_eval.inspection.types import (
 )
 
 
-def _is_registry_manifest(data: dict) -> bool:
+def _is_registry_manifest(data: dict[str, object]) -> bool:
     """A server.json-style manifest (name, version, tools/packages) saved under
     the .mcp.json name describes a server; it does not configure a client."""
     keys = set(data)

@@ -112,7 +112,7 @@ def _extract_mcp_tool_calls(body: str) -> list[tuple[str, str]]:
     return _MCP_TOOL_PATTERN.findall(body)
 
 
-def _parse_mcp_config(mcp_path: str) -> dict[str, dict]:
+def _parse_mcp_config(mcp_path: str) -> dict[str, dict[str, object]]:
     """Parse an MCP config and return {server_name: config_dict}."""
     path = Path(mcp_path)
     if not path.exists():

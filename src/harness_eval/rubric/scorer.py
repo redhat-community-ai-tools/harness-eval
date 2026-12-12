@@ -42,7 +42,7 @@ class RubricChecker:
 
     def _ensure_client_safe(self) -> None:
         if hasattr(self.client, "_ensure_client"):
-            self.client._ensure_client()  # type: ignore[union-attr]
+            self.client._ensure_client()
 
     def check(
         self,

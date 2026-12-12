@@ -13,6 +13,18 @@ AI agent setup evaluation tool. See [`README.md`](README.md) for usage, features
 - See [`CONTRIBUTING.md`](CONTRIBUTING.md) for adding rules, plans, and PRs
 - See [`CHANGELOG.md`](CHANGELOG.md) for release history
 
+## Test matrix
+
+CI runs tests with two dependency sets: `core` (`uv sync --extra dev`, no
+tiktoken) and `full` (`uv sync --all-extras`, includes tiktoken), each on
+Python 3.11, 3.12, 3.13 and 3.14 on Linux; `core` also runs on Windows
+(Python 3.12). `count_tokens()`
+returns `len(text) // 4` without tiktoken and actual BPE counts with
+it — for simple English text, BPE typically returns fewer tokens than
+chars/4. When writing tests with token-count assertions, use
+multipliers that exceed thresholds under both tokenizers (2–3x margin
+recommended).
+
 ## Changelog
 
 Every PR that adds a feature, fixes a bug, or changes behavior must include
@@ -48,7 +60,7 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
   - `config/` - severity presets (recommended/strict) and the effect-derived rule sets each command runs
   - `core/` - setup discovery, fingerprinting, component types; `remote.py` fetches URL and zip targets safely
     - `discoverers/` - per-tool discoverer classes (`ToolDiscoverer` ABC); add new assistants here
-  - `inspection/` - static analysis: parsers, lint engine, 93 rules, suppression, auto-fix
+  - `inspection/` - static analysis: parsers, lint engine, 94 rules, suppression, auto-fix
     - `rules/security/_shared.py` - shared scanning logic used by security rules across component types
     - `harness_formats/` - per-format mappers (one per `source_tool`) into the normalized pipeline-harness model consumed by `rules/harness/`
   - `rubric/` - LLM-based issue detection; prompts in `rubric/prompts/`

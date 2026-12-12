@@ -24,12 +24,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from harness_eval.core.types import ComponentType
+from harness_eval.inspection.harness_formats import HarnessFields
 from harness_eval.inspection.types import (
     Location,
     ReportDescriptor,
     RuleCategory,
     RuleContext,
     RuleMeta,
+    ScanArtifacts,
     Severity,
 )
 from harness_eval.utils.paths import safe_join
@@ -37,7 +39,9 @@ from harness_eval.utils.paths import safe_join
 _MAX_CLOSURE_FILES = 500
 
 
-def instruction_closure(fields, root: Path, artifacts=None) -> list[Path] | None:
+def instruction_closure(
+    fields: HarnessFields, root: Path, artifacts: ScanArtifacts | None = None
+) -> list[Path] | None:
     """Files the agent reads from *root*, or None when any listed one is missing."""
     from harness_eval.inspection._fswalk import iter_files
 

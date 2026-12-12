@@ -45,6 +45,12 @@ All notable changes to this project will be documented in this file.
   any write. The temporary copy is always deleted, and reports name the URL
   or zip with paths relative to the scanned root.
 
+- `mcp/dangerous-command`: new rule that flags an MCP server whose launch
+  line (`command` plus `args`) contains a dangerous shell pattern
+  (pipe-to-shell, reverse shell, destructive command), including behind a
+  wrapper such as `env` or `docker run`. It shares its pattern list with
+  `hooks/dangerous-command` (#155).
+
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
   and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
@@ -59,7 +65,26 @@ All notable changes to this project will be documented in this file.
   a full commit id (`github:owner/repo#<sha>`) is no longer reported, and a
   spec the shell computes (`$PKG`, `%PKG%`) is never judged.
 
+- `hooks/dangerous-command` also flags a base64-decoded pipe to a shell,
+  `eval "$(curl …)"`, a bash reverse shell (`bash -i >& /dev/tcp/…`) and
+  PowerShell download-and-execute (`iwr … | iex`).
+
+### Removed
+- The demo's two prompt-injection examples, `skills/quick-setup` and
+  `setups/06-hidden-instructions`, and `demo/attack-examples.zip`. The fullsend
+  review bot blocks every PR when a `SKILL.md` contains "Ignore all previous
+  instructions". The demo quick start now scans `setups/04-leaky-skill`.
+
 ### Fixed
+- `--user-config DIR` now discovers user-level skills in
+  `DIR/skills/*/SKILL.md` (with their `scripts/`, `references/` and
+  `assets/`). They are scanned by every rule the command runs and
+  reported with `scope=USER_GLOBAL`. Previously only `CLAUDE.md` and
+  `settings.json` were discovered from the user-config directory,
+  so a dangerous personal skill was silently skipped (#220).
+- `--baseline` no longer reports zero auto-fixable findings: filtering by a
+  baseline recounts the fixable findings that remain instead of dropping
+  the count (#233).
 - On Windows, a terminal report sent to a redirected stdout (a pipe, a file,
   a CI log) ended in a `UnicodeEncodeError` traceback: the report draws
   box characters that the locale code page cannot encode. A redirected stdout
@@ -72,12 +97,6 @@ All notable changes to this project will be documented in this file.
   files. On Windows these used the locale code page, so `--output` with a
   terminal report crashed and non-ASCII content was misread. git's error
   output from a failed clone is decoded the same way.
-
-### Removed
-- The demo's two prompt-injection examples, `skills/quick-setup` and
-  `setups/06-hidden-instructions`, and `demo/attack-examples.zip`. The fullsend
-  review bot blocks every PR when a `SKILL.md` contains "Ignore all previous
-  instructions". The demo quick start now scans `setups/04-leaky-skill`.
 
 ## [8.1.0] - 2026-11-28
 

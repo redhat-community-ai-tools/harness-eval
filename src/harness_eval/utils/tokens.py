@@ -18,7 +18,7 @@ _ENCODER = None
 _FALLBACK = False
 
 
-def _init_encoder():
+def _init_encoder() -> None:
     global _ENCODER, _FALLBACK
     try:
         import tiktoken
@@ -29,7 +29,7 @@ def _init_encoder():
         _log.debug("tiktoken unavailable, using chars/4 heuristic for token counts")
 
 
-def _reset():
+def _reset() -> None:
     """Reset module state. Used by tests only."""
     global _ENCODER, _FALLBACK
     _ENCODER = None

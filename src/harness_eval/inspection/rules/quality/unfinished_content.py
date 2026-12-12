@@ -4,6 +4,7 @@ import re
 
 from harness_eval.inspection.types import (
     Location,
+    ParsedSkill,
     ReportDescriptor,
     RuleCategory,
     RuleContext,
@@ -141,7 +142,7 @@ class UnfinishedContent:
     def _check_line(
         self,
         context: RuleContext,
-        skill,  # noqa: ANN001
+        skill: ParsedSkill,
         line: str,
         stripped: str,
         line_idx: int,

@@ -5,6 +5,7 @@ from __future__ import annotations
 from harness_eval.baseline import create_baseline, filter_baselined
 from harness_eval.inspection.types import (
     Finding,
+    FixSuggestion,
     InspectionResult,
     Location,
     RuleCategory,
@@ -89,3 +90,49 @@ class TestFilterBaselined:
 
         filtered = filter_baselined(results, baseline)
         assert filtered[0].error_count == 1
+
+    def test_keeps_the_counts_it_does_not_filter(self) -> None:
+        """Baselining recounts what it filters and leaves the rest alone (#233)."""
+        from dataclasses import replace
+
+        known = _make_finding("security/cred", "skill.md", "cred access")
+        fixable = replace(
+            _make_finding("frontmatter/name", "skill.md", "bad name"),
+            fix=FixSuggestion(description="rename", replacement="good-name"),
+        )
+        hidden = replace(
+            _make_finding("security/exfil", "skill.md", "hidden"),
+            fix=FixSuggestion(description="remove"),
+            suppressed=True,
+        )
+        baseline = create_baseline([_make_result([known])])
+        result = replace(
+            _make_result([known, fixable, hidden]),
+            fixable_count=1,
+            suppression_count=3,
+            suppressed_diagnostics=[hidden],
+            target_type="command",
+        )
+
+        (filtered,) = filter_baselined([result], baseline)
+
+        assert [d.rule_id for d in filtered.diagnostics] == ["frontmatter/name", "security/exfil"]
+        assert filtered.fixable_count == 1
+        assert filtered.suppression_count == 3
+        assert filtered.suppressed_diagnostics == [hidden]
+        assert filtered.target_type == "command"
+
+    def test_fixable_count_drops_with_a_baselined_fixable_finding(self) -> None:
+        from dataclasses import replace
+
+        fixable = replace(
+            _make_finding("frontmatter/name", "skill.md", "bad name"),
+            fix=FixSuggestion(description="rename", replacement="good-name"),
+        )
+        result = replace(_make_result([fixable]), fixable_count=1)
+        baseline = create_baseline([result])
+
+        (filtered,) = filter_baselined([result], baseline)
+
+        assert filtered.diagnostics == []
+        assert filtered.fixable_count == 0
