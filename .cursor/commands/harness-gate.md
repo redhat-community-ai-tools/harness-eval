@@ -14,7 +14,7 @@ This runs only block rules (decidable configuration defects) at the gating tier 
 
 Useful flags:
 - `--include-provisional` — also run provisional-tier rules.
-- `--format json` or `--format sarif` — machine-readable output.
+- `--format json` or `--format sarif` — machine-readable output. The JSON is a bare list of findings with no `schema_version`; use SARIF when the consumer needs a versioned format.
 - `--baseline <file>` — suppress findings recorded in a baseline.
 - `--since <ref>` — report only findings added since a git ref (e.g. `origin/main`).
 

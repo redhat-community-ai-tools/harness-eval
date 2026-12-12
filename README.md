@@ -34,7 +34,8 @@ commands select on:
 
 Plus `harness-review` (LLM rubric review; Gemini, Anthropic or any
 OpenAI-compatible endpoint), `rules` (list and filter the catalog),
-`baseline` and `doctor`.
+`baseline`, `doctor` and `schema` (print the JSON Schema of a command's JSON
+output).
 
 ## Quick start
 
@@ -134,6 +135,11 @@ should have:
   the policy file).
   Two runs with the same fingerprint, revision and digests are the same
   evaluation, which is what a policy engine needs to cache or audit a verdict.
+- **A versioned shape.** The JSON output starts with `schema_version` and has
+  a published JSON Schema (`harness-eval schema harness-autonomy`). Fields are
+  only added within a major schema version; a removed, renamed or retyped
+  field bumps it. [`docs/json-output.md`](docs/json-output.md) has the policy
+  and the schemas for the other commands.
 - **Quiet where its facts do not apply.** An agent or skill that a pipeline
   harness runs lives in that harness's sandbox, so Claude Code permission facts
   (`tools`, `allowed-tools`) are not reported for it.

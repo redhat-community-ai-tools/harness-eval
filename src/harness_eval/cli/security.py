@@ -40,6 +40,7 @@ from harness_eval.inspection.types import (
     finding_data_field,
 )
 from harness_eval.output.metadata import EvalMetadata
+from harness_eval.output.schema import JSON_SCHEMA_VERSION
 from harness_eval.rubric.output import format_rubric_issue_lines, rubric_issue_to_dict
 from harness_eval.utils.redact import redact_secrets
 
@@ -211,6 +212,7 @@ def _format_json_security(report: _SecurityReport) -> str:
     components_with_findings = [r for r in report.results if r.diagnostics]
 
     output: dict[str, object] = {
+        "schema_version": JSON_SCHEMA_VERSION,
         "security_scan": True,
         "setup": report.setup_name,
         "risk_assessment": report.risk,

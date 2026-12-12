@@ -32,6 +32,7 @@ from harness_eval.cli._target import (
 from harness_eval.core.setup import discover_setup
 from harness_eval.inspection.types import InspectionResult, finding_data_field
 from harness_eval.output.metadata import EvalMetadata
+from harness_eval.output.schema import JSON_SCHEMA_VERSION
 
 
 def _inject_fix_counts(
@@ -397,6 +398,7 @@ def eval_setup_lint(
             data["metadata"] = metadata.to_dict()
         else:
             data = {
+                "schema_version": JSON_SCHEMA_VERSION,
                 "results": [
                     {
                         "target": f"{r.target_type}/{r.target_name}",
