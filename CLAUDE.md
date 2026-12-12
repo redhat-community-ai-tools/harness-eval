@@ -44,6 +44,7 @@ The CI runs 8 jobs: actionlint, lint (includes ruff + mypy), test (a matrix: Pyt
 
 ```bash
 uv run ruff format src/ tests/ && uv run ruff check src/ tests/ && uv run pytest tests/ -q
+uv run mypy src/                                            # strict type check; blocks the lint job
 uv run harness-eval harness-autonomy . --exclude "demo/**"                  # decidable rules only; exit 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error
 uv run harness-eval harness-security . --fail-on-error --exclude "demo/**"  # security gate: errors block (warnings are informational)
 uv run harness-eval harness-gate . --exclude "demo/**"                      # validated block rules; exits 1 on errors and warnings
@@ -51,7 +52,7 @@ uv run harness-eval harness-lint . --fail-on-error --exclude "demo/**"      # st
 uv run scripts/sync_commands.py --check                     # verify commands/ matches .cursor/commands/ source
 ```
 
-The most common CI failure is forgetting `ruff format`. The security gate blocks on errors (`--fail-on-error`); warnings are informational. `harness-autonomy` and `harness-gate` are the integrity gates. `demo/` holds deliberately broken examples, so the self-scan excludes it.
+The most common CI failure is forgetting `ruff format`. `mypy` runs in strict mode and is blocking: new code needs full type annotations. The security gate blocks on errors (`--fail-on-error`); warnings are informational. `harness-autonomy` and `harness-gate` are the integrity gates. `demo/` holds deliberately broken examples, so the self-scan excludes it.
 
 ## Project structure
 
