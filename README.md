@@ -44,6 +44,10 @@ harness-eval harness-autonomy .     # the merge decision
 harness-eval harness-security .     # the security read
 harness-eval harness-lint .         # the quality report
 harness-eval rules --effect block   # what counts as a defect
+
+# check a skill before you install it: a Git URL or a zip
+harness-eval harness-security https://github.com/owner/repo --subdir skills/pdf
+harness-eval harness-security my-skill.zip
 ```
 
 ```
@@ -125,8 +129,9 @@ should have:
 
 - **Bound to what was scanned.** The JSON and SARIF output carry `coverage`
   (which rules ran, which did not apply and why, skipped composed layers,
-  baseline suppressions) and `evidence` (setup fingerprint, git revision,
-  digests of the rule catalog, the severity configuration and the policy file).
+  baseline and inline-comment suppressions) and `evidence` (setup fingerprint,
+  git revision, digests of the rule catalog, the severity configuration and
+  the policy file).
   Two runs with the same fingerprint, revision and digests are the same
   evaluation, which is what a policy engine needs to cache or audit a verdict.
 - **Quiet where its facts do not apply.** An agent or skill that a pipeline
@@ -237,6 +242,14 @@ techniques and OWASP / MITRE ATLAS mappings is in
   Removed rule ids keep working as aliases. **Note:** `block`-effect
   rules cannot be suppressed by inline `evaluator-ignore` comments —
   the scanned file cannot waive its own blocking defects.
+- **See what the scanned files suppressed**: the comment lives in the file
+  being reviewed, so a skill can hide its own findings. `harness-security`,
+  `harness-lint` and `harness-autonomy` always print how many findings
+  inline comments suppressed (`inline_suppressed` in JSON, `inlineSuppressed`
+  in SARIF run properties). `--show-suppressed` reports them anyway, marked
+  `(suppressed)` in the terminal, `"suppressed": true` in JSON and with an
+  `inSource` SARIF suppression, and counts them toward `--fail-on-*`,
+  `--enforce strict` and the autonomy verdict.
 - **Adopt incrementally**: `harness-eval baseline . --output .harness-eval-baseline.json`,
   then `--baseline` on any command. `harness-autonomy` counts suppressed
   findings in its coverage block instead of hiding them.
@@ -254,9 +267,13 @@ techniques and OWASP / MITRE ATLAS mappings is in
 ## How it stays trustworthy
 
 - **Offline by default.** `harness-autonomy`, `harness-gate`, `harness-lint`
-  and `harness-security` make no network calls. `harness-security --cve`
+  and `harness-security` make no network calls on a local target. `harness-security --cve`
   (OSV lookup) and any LLM review are opt-in, and likely secrets are redacted
-  before a prompt leaves the machine.
+  before a prompt leaves the machine. An `https://` target for
+  `harness-security` or `harness-lint` is fetched into a temporary directory
+  (shallow `git clone` with hooks, submodules and non-HTTPS transports off, or
+  a zip checked for unsafe paths and sizes before extraction) and deleted
+  after the scan; see [`docs/INSTALL.md`](docs/INSTALL.md#cli-tool).
 - **Secret verification is opt-in.** `harness-security --verify-secrets`
   checks whether a literal secret found in the configuration is live, and
   labels the finding `verified`, `rejected` or `unknown`. A secret is sent

@@ -28,11 +28,28 @@ All notable changes to this project will be documented in this file.
   terminal, JSON (`verification`) and SARIF output. Each secret is sent only
   to the provider that issued its format (GitHub, Anthropic, OpenAI); other
   values are never sent. A live secret is raised to an error.
+- `harness-security`, `harness-lint` and `harness-autonomy` report how many
+  findings `evaluator-ignore` comments in the scanned files suppressed, so a
+  skill cannot hide its own findings silently. The count is in the terminal
+  output, JSON (`inline_suppressed`) and SARIF (`inlineSuppressed`).
+- `--show-suppressed` on `harness-security`, `harness-lint` and
+  `harness-autonomy` lists those findings, marked as suppressed
+  (`"suppressed": true` in JSON, an `inSource` SARIF suppression), and counts
+  them toward `--fail-on-*`, `--enforce strict` and the autonomy verdict.
+- `harness-security` and `harness-lint` scan a skill or setup before it lands
+  in your project: the target can be an `https://` Git URL (shallow clone),
+  an `https://` URL ending in `.zip`, or a local `.zip`, and `--subdir DIR`
+  scans one directory inside it. Only `https://` is accepted. Git runs without
+  a shell, hooks, submodules, symlinks or non-HTTPS transports; zip members
+  are checked for absolute paths, `..`, symlinks and the scan limits before
+  any write. The temporary copy is always deleted, and reports name the URL
+  or zip with paths relative to the scanned root.
 
-- `mcp/dangerous-command`: new rule that flags MCP server commands
-  containing dangerous shell patterns (pipe-to-shell, reverse shells,
-  destructive commands). Reuses the same pattern list as
-  `hooks/dangerous-command` via a shared module (#155).
+- `mcp/dangerous-command`: new rule that flags an MCP server whose launch
+  line (`command` plus `args`) contains a dangerous shell pattern
+  (pipe-to-shell, reverse shell, destructive command), including behind a
+  wrapper such as `env` or `docker run`. It shares its pattern list with
+  `hooks/dangerous-command` (#155).
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
@@ -40,6 +57,17 @@ All notable changes to this project will be documented in this file.
   progressive-disclosure specification (#226).
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
   passes `--exclude "demo/**"`, because the demo setups fail on purpose.
+- `mcp/unpinned-package` now reads through launcher wrappers (`cmd /c …`,
+  `env VAR=… …`, `sh -c "…"`) and covers more package runners: `pnpm dlx`,
+  `yarn dlx`, `bun x`, `npm exec`, `uv tool run`, `uv run --with` and
+  `deno run npm:` / `jsr:`. These were not reported before, so a setup that
+  starts a floating package this way gets a new finding. A git spec pinned to
+  a full commit id (`github:owner/repo#<sha>`) is no longer reported, and a
+  spec the shell computes (`$PKG`, `%PKG%`) is never judged.
+
+- `hooks/dangerous-command` also flags a base64-decoded pipe to a shell,
+  `eval "$(curl …)"`, a bash reverse shell (`bash -i >& /dev/tcp/…`) and
+  PowerShell download-and-execute (`iwr … | iex`).
 
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and
