@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm test)", "Bash(python:*)"]
+  },
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://llm-proxy.example.com"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/block-rm.sh" }
+        ]
+      }
+    ]
+  }
+}
