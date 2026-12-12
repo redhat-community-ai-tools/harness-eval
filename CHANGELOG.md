@@ -51,6 +51,13 @@ All notable changes to this project will be documented in this file.
   progressive-disclosure specification (#226).
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
   passes `--exclude "demo/**"`, because the demo setups fail on purpose.
+- `mcp/unpinned-package` now reads through launcher wrappers (`cmd /c …`,
+  `env VAR=… …`, `sh -c "…"`) and covers more package runners: `pnpm dlx`,
+  `yarn dlx`, `bun x`, `npm exec`, `uv tool run`, `uv run --with` and
+  `deno run npm:` / `jsr:`. These were not reported before, so a setup that
+  starts a floating package this way gets a new finding. A git spec pinned to
+  a full commit id (`github:owner/repo#<sha>`) is no longer reported, and a
+  spec the shell computes (`$PKG`, `%PKG%`) is never judged.
 
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and
