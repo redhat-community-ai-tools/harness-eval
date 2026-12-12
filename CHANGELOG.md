@@ -42,6 +42,14 @@ All notable changes to this project will be documented in this file.
   review bot blocks every PR when a `SKILL.md` contains "Ignore all previous
   instructions". The demo quick start now scans `setups/04-leaky-skill`.
 
+### Fixed
+- `--user-config DIR` now discovers user-level skills in
+  `DIR/skills/*/SKILL.md` (with their `scripts/`, `references/` and
+  `assets/`). They are scanned by every rule the command runs and
+  reported with `scope=USER_GLOBAL`. Previously only `CLAUDE.md` and
+  `settings.json` were discovered from the user-config directory,
+  so a dangerous personal skill was silently skipped (#220).
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed
