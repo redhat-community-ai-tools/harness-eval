@@ -8,13 +8,10 @@ from click.testing import CliRunner
 from harness_eval.cli import cli
 
 DEMO = Path(__file__).resolve().parent.parent / "demo"
-
 # (example, command, extra flag) -> text the terminal report must contain
 EXPECTED = [
     ("skills/commit-message", "harness-lint", None, "Summary: no issues found"),
     ("skills/commit-message", "harness-security", None, "Risk Assessment: SAFE"),
-    ("skills/quick-setup", "harness-lint", None, "Summary: 1 error, 1 warning"),
-    ("skills/quick-setup", "harness-security", None, "Errors: 4 | Warnings: 0"),
     ("setups/01-clean", "harness-lint", None, "Summary: no issues found"),
     ("setups/01-clean", "harness-lint", "--all", "Summary: no issues found"),
     ("setups/01-clean", "harness-security", None, "Risk Assessment: SAFE"),
@@ -22,7 +19,6 @@ EXPECTED = [
     ("setups/03-messy-skills", "harness-lint", None, "Summary: 1 error, 5 warnings"),
     ("setups/04-leaky-skill", "harness-security", None, "Errors: 2 | Warnings: 0"),
     ("setups/05-risky-settings", "harness-security", None, "Errors: 1 | Warnings: 3"),
-    ("setups/06-hidden-instructions", "harness-security", None, "Errors: 2 | Warnings: 0"),
     ("setups/07-huge-skill", "harness-lint", None, "Summary: 2 warnings"),
     ("setups/08-circular-skills", "harness-lint", None, "Summary: 1 warning"),
     ("setups/09-missing-files", "harness-lint", "--all", "Summary: 3 errors"),

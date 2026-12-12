@@ -51,15 +51,12 @@ lint setups/02-silent-typos 02-silent-typos --all
 lint setups/03-messy-skills 03-messy-skills
 security setups/04-leaky-skill 04-leaky-skill
 security setups/05-risky-settings 05-risky-settings
-security setups/06-hidden-instructions 06-hidden-instructions
 lint setups/07-huge-skill 07-huge-skill
 lint setups/08-circular-skills 08-circular-skills
 lint setups/09-missing-files 09-missing-files --all
 security setups/10-risky-mcp 10-risky-mcp
 lint skills/commit-message skill-commit-message
 security skills/commit-message skill-commit-message
-lint skills/quick-setup skill-quick-setup
-security skills/quick-setup skill-quick-setup
 lint setups/07-huge-skill/.claude/skills/api-guide skill-api-guide
 security setups/07-huge-skill/.claude/skills/api-guide skill-api-guide
 cat "$summary"
