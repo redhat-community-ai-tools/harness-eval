@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from harness_eval.baseline import create_baseline, filter_baselined
+from harness_eval.baseline import create_baseline, filter_baselined, filter_pre_existing
 from harness_eval.inspection.types import (
     Finding,
     FixSuggestion,
@@ -136,3 +136,27 @@ class TestFilterBaselined:
 
         assert filtered.diagnostics == []
         assert filtered.fixable_count == 0
+
+
+class TestFilterPreExisting:
+    def test_fixable_count_leaves_out_suppressed_findings(self) -> None:
+        """A suppressed finding is not offered for auto-fix, so it is not counted (#251)."""
+        from dataclasses import replace
+
+        fix = FixSuggestion(description="rename", replacement="good-name")
+        shown = replace(_make_finding("frontmatter/name", "a.md", "bad name"), fix=fix)
+        hidden = replace(
+            _make_finding("frontmatter/name", "b.md", "bad name"), fix=fix, suppressed=True
+        )
+        known = replace(_make_finding("frontmatter/name", "c.md", "bad name"), fix=fix)
+
+        filtered, dropped = filter_pre_existing(
+            [_make_result([shown, hidden, known])],
+            [_make_result([known])],
+            scan_root="/tmp/test",
+            base_root="/tmp/test",
+        )
+
+        assert dropped == 1
+        assert filtered[0].diagnostics == [shown, hidden]
+        assert filtered[0].fixable_count == 1

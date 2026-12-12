@@ -92,7 +92,7 @@ class TestReviewTerminalOutput:
             )
         assert result.exit_code == 0, result.output
         # Should show the component name, verdict info, and issue count
-        assert "components reviewed" in result.output.lower() or "reviewed" in result.output.lower()
+        assert "components reviewed" in result.output.lower()
 
     def test_review_terminal_no_issues(self, tmp_path: Path) -> None:
         """When the LLM finds no issues, the terminal output still works."""

@@ -84,18 +84,31 @@ class TestBaselineReuse:
     def test_lint_with_baseline(self, tmp_path: Path) -> None:
         """Lint with --baseline suppresses baselined findings."""
         project = _make_project(tmp_path)
+        # A skill with no description: one finding to snapshot and suppress.
+        broken = project / "skills" / "broken"
+        broken.mkdir(parents=True)
+        (broken / "SKILL.md").write_text("---\nname: broken\n---\n\nBody text.\n")
         baseline_file = tmp_path / "baseline.json"
         runner = CliRunner()
-        # Create baseline
+
+        def finding_count(*extra: str) -> int:
+            result = runner.invoke(
+                cli, ["harness-lint", str(project), "--all", "--format", "json", *extra]
+            )
+            assert result.exit_code == 0, result.output
+            inspection = json.loads(result.stdout)["inspection"]
+            return sum(
+                len(target["findings"])
+                for targets in inspection.values()
+                if isinstance(targets, list)
+                for target in targets
+            )
+
         runner.invoke(cli, ["baseline", str(project), "-o", str(baseline_file)])
-        # Run lint with baseline
-        result = runner.invoke(
-            cli,
-            ["harness-lint", str(project), "--baseline", str(baseline_file)],
-        )
-        assert result.exit_code == 0, result.output
-        # The baseline should suppress findings that existed at snapshot time
-        assert "baselined" in result.output.lower() or result.exit_code == 0
+
+        # The fixture has findings; every one existed at snapshot time.
+        assert finding_count() > 0
+        assert finding_count("--baseline", str(baseline_file)) == 0
 
     def test_security_with_baseline(self, tmp_path: Path) -> None:
         """Security with --baseline suppresses baselined findings."""
