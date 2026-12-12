@@ -14,6 +14,28 @@ All notable changes to this project will be documented in this file.
 - `demo/`: four more example setups (`07-huge-skill`, `08-circular-skills`,
   `09-missing-files`, `10-risky-mcp`) and a scan of one skill folder inside a
   setup, with their saved results.
+- `--since REF` on `harness-autonomy`, `harness-gate`, `harness-security` and
+  `harness-lint` reports only the findings a change introduced: the target is
+  also scanned as it was at the git ref, read into a temporary directory with
+  `git ls-tree` and `git cat-file` (no hooks, working tree untouched), and
+  findings already present there are hidden and counted (`since` in JSON and
+  SARIF). Combines with `--baseline`; unknown refs and non-git targets are
+  usage errors.
+- `harness-security --verify-secrets` (opt-in, networked) checks whether a
+  literal secret reported by `mcp/no-plaintext-secrets`,
+  `hooks/env-credential-override` or `security/credential-file-present` is
+  live, and labels the finding `verified`, `rejected` or `unknown` in
+  terminal, JSON (`verification`) and SARIF output. Each secret is sent only
+  to the provider that issued its format (GitHub, Anthropic, OpenAI); other
+  values are never sent. A live secret is raised to an error.
+- `harness-security`, `harness-lint` and `harness-autonomy` report how many
+  findings `evaluator-ignore` comments in the scanned files suppressed, so a
+  skill cannot hide its own findings silently. The count is in the terminal
+  output, JSON (`inline_suppressed`) and SARIF (`inlineSuppressed`).
+- `--show-suppressed` on `harness-security`, `harness-lint` and
+  `harness-autonomy` lists those findings, marked as suppressed
+  (`"suppressed": true` in JSON, an `inSource` SARIF suppression), and counts
+  them toward `--fail-on-*`, `--enforce strict` and the autonomy verdict.
 - `harness-security` and `harness-lint` scan a skill or setup before it lands
   in your project: the target can be an `https://` Git URL (shallow clone),
   an `https://` URL ending in `.zip`, or a local `.zip`, and `--subdir DIR`
@@ -24,12 +46,17 @@ All notable changes to this project will be documented in this file.
   or zip with paths relative to the scanned root.
 
 ### Changed
-- The demo's two attack examples (`skills/quick-setup` and
-  `setups/06-hidden-instructions`) ship inside `demo/attack-examples.zip`.
-  The fullsend review bot blocks on "Ignore all previous instructions" in any
-  `SKILL.md`, so it refused to review every PR while they were in the tree.
+- `content/token-budget`: count body tokens only (frontmatter excluded)
+  and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
+  progressive-disclosure specification (#226).
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
   passes `--exclude "demo/**"`, because the demo setups fail on purpose.
+
+### Removed
+- The demo's two prompt-injection examples, `skills/quick-setup` and
+  `setups/06-hidden-instructions`, and `demo/attack-examples.zip`. The fullsend
+  review bot blocks every PR when a `SKILL.md` contains "Ignore all previous
+  instructions". The demo quick start now scans `setups/04-leaky-skill`.
 
 ## [8.1.0] - 2026-11-28
 

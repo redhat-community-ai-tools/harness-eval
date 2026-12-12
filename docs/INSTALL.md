@@ -19,6 +19,8 @@ Run:
 ```bash
 harness-eval harness-autonomy .                     # decidable checks for auto-merge; exit 0 PASS, 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error
 harness-eval harness-autonomy . --policy policy.yaml --format json   # with a trusted policy file; JSON carries coverage + evidence
+harness-eval harness-autonomy . --show-suppressed   # let findings hidden by evaluator-ignore comments decide the verdict
+harness-eval harness-autonomy . --since origin/main # only findings added since a git ref decide the verdict
 harness-eval harness-lint .                         # quality lint: advice rules + system analysis
 harness-eval harness-lint . --all                   # every one of the 93 rules
 harness-eval harness-lint . --rules-from-target     # also load YAML from <path>/.harness-eval/rules
@@ -27,6 +29,8 @@ harness-eval harness-lint . --fail-on-error         # exit code 1 on errors (CI 
 harness-eval harness-lint . --fail-on-warning       # exit code 1 on any finding (strict)
 harness-eval harness-lint . --format sarif          # SARIF output for GitHub code scanning
 harness-eval harness-lint . --format json           # JSON output for scripts
+harness-eval harness-lint . --show-suppressed       # also list findings hidden by evaluator-ignore comments
+harness-eval harness-lint . --since origin/main     # hide findings that already existed at a git ref
 
 # Resource limits on the agent-setup files a scan reads (all scanning commands)
 harness-eval harness-lint . --max-total-bytes 500000000 --max-files 200000
@@ -35,8 +39,11 @@ harness-eval harness-review . --provider gemini     # LLM-based rubric review (r
 harness-eval harness-review . --provider openai --base-url https://llm.example/v1 --model my-model   # any OpenAI-compatible server
 harness-eval harness-security .                     # policy + heuristic security rules, YARA
 harness-eval harness-security . --cve               # add networked OSV vulnerability lookup
+harness-eval harness-security . --verify-secrets    # check if literal secrets are live (each sent only to its issuer)
 harness-eval harness-security . --review            # security scan + LLM semantic review (requires [llm] extra)
 harness-eval harness-security . --fail-on-warning   # exit code 1 on any security finding
+harness-eval harness-security . --show-suppressed   # list (and count) findings hidden by evaluator-ignore comments
+harness-eval harness-security . --since origin/main # only findings added since a git ref (also on harness-gate)
 
 # Check a skill or setup before it lands in your project (harness-security and harness-lint)
 harness-eval harness-security https://github.com/owner/repo                    # shallow clone of the default branch
@@ -77,7 +84,23 @@ checked before anything is written: absolute paths and `..` are refused,
 symlink members are skipped, and the scan limits above apply to each member's
 declared size and to the bytes actually written; a zip download stops at
 `--max-total-bytes`. Nothing from the downloaded content runs. `--fix`,
-`--watch` and `--rules-from-target` work only on a local directory.
+`--watch`, `--rules-from-target`, `--since` and `--verify-secrets` work only on
+a local directory.
+
+`--since REF` (on `harness-autonomy`, `harness-gate`, `harness-security` and
+`harness-lint`) scans the target a second time as it was at the git ref REF
+and hides the findings that already existed there, matching them by rule, path
+relative to the scan root, and message. REF is resolved with
+`git rev-parse --verify`; its tree is read with `git ls-tree` and
+`git cat-file` into a temporary directory that is removed afterwards, so the
+working tree is untouched and no hook runs. `--exclude` and the scan limits
+apply to both scans. The hidden count is printed and reported as `since` in
+JSON and as `harnessEval.since` in SARIF run properties (`harness-gate` prints
+it to stderr, since its JSON is a bare list; `harness-autonomy` lists the
+findings under `pre_existing` instead of hiding them). It combines with
+`--baseline`, which is applied first, and replaces `--compare` on
+`harness-autonomy`. A target outside a git repository or an unknown ref is a
+usage error (exit 64 on `harness-autonomy`, 2 elsewhere).
 
 `harness-review` and `harness-security --review` need an LLM: `--provider gemini` (`GEMINI_API_KEY`) or `anthropic` (`ANTHROPIC_API_KEY`) with the `[llm]` extra, or `--provider openai` (`OPENAI_API_KEY`, `OPENAI_BASE_URL` or `--base-url`) against OpenAI, Azure OpenAI, vLLM, Ollama, LiteLLM or any other OpenAI-compatible server, with no extra.
 
@@ -87,7 +110,7 @@ Optional: YARA malware signature scanning for security: `pip install harness-eva
 
 ### Suppressing false positives
 
-Add `<!-- evaluator-ignore: rule/id -->` to any file for file-wide suppression, or `<!-- evaluator-ignore-next-line: rule/id -->` for a single line. In YAML and TOML files, use the hash-comment form instead: `# evaluator-ignore: rule/id` (file-wide) or `# evaluator-ignore-next-line: rule/id` (next line). **Note:** `block`-effect rules are immune to inline suppression — the scanned file cannot waive its own blocking defects. Use `--baseline` for incremental adoption, `--exclude` to skip files, or `--enforce advisory` to report without failing CI. See the [README](../README.md#suppressing-findings) for details.
+Add `<!-- evaluator-ignore: rule/id -->` to any file for file-wide suppression, or `<!-- evaluator-ignore-next-line: rule/id -->` for a single line. In YAML and TOML files, use the hash-comment form instead: `# evaluator-ignore: rule/id` (file-wide) or `# evaluator-ignore-next-line: rule/id` (next line). **Note:** `block`-effect rules are immune to inline suppression — the scanned file cannot waive its own blocking defects. `harness-security`, `harness-lint` and `harness-autonomy` always report how many findings inline comments suppressed; pass `--show-suppressed` to list them, marked as suppressed, and count them toward the exit code. Use `--baseline` for incremental adoption, `--exclude` to skip files, or `--enforce advisory` to report without failing CI. See the [README](../README.md#suppressing-findings) for details.
 
 ## GitHub Action
 

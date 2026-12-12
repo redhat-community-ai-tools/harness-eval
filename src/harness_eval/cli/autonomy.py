@@ -16,11 +16,17 @@ Exit codes
                       ``--policy`` file).  BSD ``EX_USAGE``.
 70 INTERNAL_ERROR   — unexpected internal error.  BSD ``EX_SOFTWARE``.
 
+Inline ``evaluator-ignore`` comments in the scanned files can hide policy
+findings (never block ones). The count is always reported; with
+``--show-suppressed`` those findings are listed, marked suppressed, and take
+part in the verdict.
+
 No LLM, no network, no rules loaded from the scanned tree.
 """
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import json as json_mod
 import sys
@@ -38,6 +44,9 @@ from harness_eval.cli._helpers import (
     exclude_option,
     scan_limit_options,
     scan_limits_from,
+    show_suppressed_option,
+    since_option,
+    suppression_notice,
 )
 from harness_eval.core.types import ComponentType
 from harness_eval.inspection.types import Finding, InspectionResult, Severity, finding_data_field
@@ -137,6 +146,8 @@ class AutonomyReport:
     evidence: dict[str, Any] | None = None
     duration_seconds: float = 0.0
     no_components: bool = False
+    inline_suppressed: int = 0
+    show_suppressed: bool = False
 
     @property
     def exit_code(self) -> int:
@@ -154,6 +165,10 @@ def _finding_dict(d: Finding) -> dict[str, Any]:
     if d.location.start_line is not None:
         out["line"] = d.location.start_line
     return out
+
+
+def _rule_label(d: Finding) -> str:
+    return f"{d.rule_id} (suppressed)" if d.suppressed else d.rule_id
 
 
 def classify(
@@ -203,6 +218,8 @@ def _coverage(
     results: list[InspectionResult],
     config_rules: dict[str, str],
     baseline_suppressed: int,
+    inline_suppressed: int = 0,
+    inline_suppressed_shown: bool = False,
 ) -> dict[str, Any]:
     """What the verdict does and does not rest on."""
     from harness_eval.inspection.registry import get_rule
@@ -267,6 +284,8 @@ def _coverage(
         "components": dict(sorted(components.items())),
         "skipped": skipped,
         "baseline_suppressed": baseline_suppressed,
+        "inline_suppressed": inline_suppressed,
+        "inline_suppressed_shown": inline_suppressed_shown,
     }
 
 
@@ -295,7 +314,11 @@ def format_json(report: AutonomyReport, setup_name: str) -> str:
 
 
 def format_terminal(report: AutonomyReport, setup_name: str) -> str:
-    lines = [f"harness-autonomy: {setup_name}", f"Verdict: {report.verdict}", ""]
+    lines = [f"harness-autonomy: {setup_name}", f"Verdict: {report.verdict}"]
+    notice = suppression_notice(report.inline_suppressed, report.show_suppressed)
+    if notice:
+        lines.append(notice)
+    lines.append("")
 
     if report.no_components:
         lines.append("No components discovered. --require-components is set, so this is a FAIL.")
@@ -309,7 +332,7 @@ def format_terminal(report: AutonomyReport, setup_name: str) -> str:
             where = d.location.file
             if d.location.start_line is not None:
                 where = f"{where}:{d.location.start_line}"
-            lines.append(f"  {d.rule_id}\t{where}\t{d.message}")
+            lines.append(f"  {_rule_label(d)}\t{where}\t{d.message}")
         lines.append("")
 
     _section("Blocking", report.blocking)
@@ -317,12 +340,12 @@ def format_terminal(report: AutonomyReport, setup_name: str) -> str:
     if report.waived:
         lines.append(f"Waived by policy file ({len(report.waived)}):")
         for d, g in report.waived:
-            lines.append(f"  {d.rule_id}\t{d.location.file}\t{g.reason}")
+            lines.append(f"  {_rule_label(d)}\t{d.location.file}\t{g.reason}")
         lines.append("")
     if report.pre_existing:
         lines.append(f"Pre-existing on the base, not counted ({len(report.pre_existing)}):")
         for d in report.pre_existing:
-            lines.append(f"  {d.rule_id}\t{d.location.file}\t{d.message}")
+            lines.append(f"  {_rule_label(d)}\t{d.location.file}\t{d.message}")
         lines.append("")
     _section("Info", report.info)
     if report.policy_problems:
@@ -352,6 +375,12 @@ def format_terminal(report: AutonomyReport, setup_name: str) -> str:
         lines.append(f"  fingerprint: {ev.get('setup_fingerprint')}")
         lines.append(f"  revision: {rev}")
         lines.append(f"  rules digest: {(ev.get('rules') or {}).get('digest')}")
+        since = ev.get("since")
+        if since:
+            lines.append(
+                f"  since: {since['ref']} ({str(since['revision'])[:12]}), "
+                f"{since.get('pre_existing', 0)} pre-existing finding(s) not counted"
+            )
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -429,6 +458,7 @@ class _AutonomyCommand(click.Command):
     default=None,
     help="Baseline JSON file. Suppressed findings are counted in coverage, never hidden.",
 )
+@show_suppressed_option
 @click.option(
     "--compare",
     "compare_path",
@@ -439,6 +469,7 @@ class _AutonomyCommand(click.Command):
         "pre-existing and do not decide the verdict, so the verdict is about the change."
     ),
 )
+@since_option
 @click.option(
     "--recursive", is_flag=True, help="Recursively search subdirectories for agent configs."
 )
@@ -460,8 +491,10 @@ def harness_autonomy(
     policy_path: str | None,
     baseline_path: str | None,
     compare_path: str | None,
+    since_ref: str | None,
     recursive: bool,
     require_components: bool,
+    show_suppressed: bool,
     exclude: tuple[str, ...],
     max_file_bytes: int,
     max_total_bytes: int,
@@ -473,15 +506,21 @@ def harness_autonomy(
     Runs the block and policy rules at gating and provisional tier. Exit 0
     PASS, 1 FAIL (a configuration defect), 2 REVIEW_REQUIRED (a policy fact
     nobody has accepted), 64 usage error (bad path, unknown flag), 70
-    internal error. With --compare <base checkout> only findings the change
-    introduced decide the verdict; the rest are listed as pre-existing.
+    internal error. With --compare <base checkout> or --since <git ref> only
+    findings the change introduced decide the verdict; the rest are listed as
+    pre-existing. Policy findings hidden by evaluator-ignore comments in the
+    scanned files are counted; --show-suppressed lists them and lets them
+    decide the verdict.
     Never loads an LLM, the network, or rules from the scanned tree.
     """
     t0 = time.monotonic()
+    if compare_path and since_ref:
+        raise click.UsageError("--since and --compare are mutually exclusive; pass one base")
     from harness_eval.config.presets import autonomy_rules
     from harness_eval.core.setup import discover_setup
     from harness_eval.core.types import ScanLimitExceeded
     from harness_eval.inspection.engine import build_scan_catalog, inspect_setup
+    from harness_eval.inspection.suppression import include_suppressed, inline_suppressed_count
     from harness_eval.output.provenance import collect_scan_evidence
 
     config_rules: dict[str, Any] = dict(autonomy_rules())
@@ -501,6 +540,9 @@ def harness_autonomy(
         ) from e
     scan_catalog = build_scan_catalog(path, load_target_yaml=False)
     results = inspect_setup(setup, config_rules, catalog=scan_catalog)
+    if show_suppressed:
+        results = include_suppressed(results)
+    inline_suppressed = inline_suppressed_count(results)
 
     baseline_suppressed = 0
     if baseline_path:
@@ -524,42 +566,74 @@ def harness_autonomy(
 
     pre_existing_keys: set[tuple[str, str, str]] | None = None
     compare_evidence: dict[str, Any] | None = None
-    if compare_path:
-        from harness_eval.baseline import finding_key
-        from harness_eval.output.provenance import git_revision
+    since_evidence: dict[str, Any] | None = None
+    # --since materializes the base from git into a temporary directory that
+    # lives only for the base scan; --compare takes an existing checkout.
+    with contextlib.ExitStack() as stack:
+        if since_ref:
+            from harness_eval.since import SinceRefError, tree_at_ref
 
-        try:
-            base_setup = discover_setup(
-                name=Path(compare_path).name,
-                path=compare_path,
-                recursive=recursive,
-                exclude=exclude,
-                limits=scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth),
+            try:
+                ref_tree = stack.enter_context(
+                    tree_at_ref(target, since_ref, exclude=exclude, max_file_bytes=max_file_bytes)
+                )
+            except SinceRefError as e:
+                raise click.UsageError(str(e)) from e
+            compare_path = str(ref_tree.path)
+            since_evidence = {"ref": since_ref, "revision": ref_tree.revision}
+        if compare_path:
+            from harness_eval.baseline import finding_key
+            from harness_eval.output.provenance import git_revision
+
+            try:
+                base_setup = discover_setup(
+                    name=Path(compare_path).name,
+                    path=compare_path,
+                    recursive=recursive,
+                    exclude=exclude,
+                    limits=scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth),
+                )
+            except ScanLimitExceeded as e:
+                raise click.UsageError(
+                    f"{e}. Raise the limit with --max-file-bytes, --max-total-bytes, "
+                    "--max-files, or --max-depth."
+                ) from e
+            base_results = inspect_setup(
+                base_setup, config_rules, catalog=build_scan_catalog(compare_path)
             )
-        except ScanLimitExceeded as e:
-            raise click.UsageError(
-                f"{e}. Raise the limit with --max-file-bytes, --max-total-bytes, "
-                "--max-files, or --max-depth."
-            ) from e
-        base_results = inspect_setup(
-            base_setup, config_rules, catalog=build_scan_catalog(compare_path)
-        )
-        pre_existing_keys = {
-            finding_key(d, compare_path) for r in base_results for d in r.diagnostics
-        }
-        compare_evidence = {
-            "path": str(Path(compare_path).resolve()),
-            "setup_fingerprint": base_setup.fingerprint,
-            "vcs": {"revision": git_revision(compare_path)},
-            "findings": len(pre_existing_keys),
-        }
+            if show_suppressed:
+                # Judge both sides alike: a finding the base also suppressed is
+                # still pre-existing, not introduced by the change.
+                base_results = include_suppressed(base_results)
+            pre_existing_keys = {
+                finding_key(d, compare_path) for r in base_results for d in r.diagnostics
+            }
+            if since_evidence is not None:
+                since_evidence["setup_fingerprint"] = base_setup.fingerprint
+                since_evidence["findings"] = len(pre_existing_keys)
+            else:
+                compare_evidence = {
+                    "path": str(Path(compare_path).resolve()),
+                    "setup_fingerprint": base_setup.fingerprint,
+                    "vcs": {"revision": git_revision(compare_path)},
+                    "findings": len(pre_existing_keys),
+                }
 
     report = classify(results, grants, target, pre_existing_keys)
     if require_components and not setup.components:
         report.verdict = "FAIL"
         report.no_components = True
     report.policy_problems = problems
-    report.coverage = _coverage(setup, results, config_rules, baseline_suppressed)
+    report.inline_suppressed = inline_suppressed
+    report.show_suppressed = show_suppressed
+    report.coverage = _coverage(
+        setup,
+        results,
+        config_rules,
+        baseline_suppressed,
+        inline_suppressed=inline_suppressed,
+        inline_suppressed_shown=show_suppressed,
+    )
     evidence = collect_scan_evidence(
         setup,
         scan_catalog,
@@ -568,10 +642,15 @@ def harness_autonomy(
         excludes=exclude,
         baseline_path=baseline_path,
         baseline_suppressed=baseline_suppressed,
+        inline_suppressed=inline_suppressed,
+        inline_suppressed_shown=show_suppressed,
     )
     report.evidence = evidence.to_dict()
     if compare_evidence is not None:
         report.evidence["compare"] = compare_evidence
+    if since_evidence is not None:
+        since_evidence["pre_existing"] = len(report.pre_existing)
+        report.evidence["since"] = since_evidence
     if policy_path:
         from harness_eval.output.provenance import file_digest
 
@@ -590,7 +669,7 @@ def harness_autonomy(
             invocation_source="cli",
             evidence=evidence,
         )
-        sarif_doc = format_sarif(results, metadata, scan_root=path)
+        sarif_doc = format_sarif(results, metadata, scan_root=path, show_suppressed=show_suppressed)
         autonomy_props: dict[str, Any] = {
             "verdict": report.verdict,
             "exit_code": report.exit_code,
@@ -600,6 +679,8 @@ def harness_autonomy(
         }
         if report.no_components:
             autonomy_props["no_components"] = True
+        if report.evidence.get("since"):
+            autonomy_props["since"] = report.evidence["since"]
         sarif_doc["runs"][0].setdefault("properties", {})["harnessEval.autonomy"] = autonomy_props
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
     elif fmt == "json":

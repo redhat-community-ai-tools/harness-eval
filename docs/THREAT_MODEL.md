@@ -6,8 +6,9 @@ harness-eval is a static analysis tool for AI agent setups: instruction files,
 skills, commands, hooks, agents, MCP configurations and pipeline harnesses. It
 auto-detects the tools a repository uses (Claude Code, Cursor, Copilot,
 Gemini CLI, Codex, OpenCode, Windsurf, Cline, fullsend), builds one component
-graph across them, and runs deterministic rules against it. No LLM, no network,
-same answer every run.
+graph across them, and runs deterministic rules against it. No LLM and no
+network (unless you give `harness-lint` or `harness-security` an `https://` URL
+to fetch, or opt into a networked check); the same answer every run.
 
 Every rule declares its **effect** — what a finding means — and the four
 commands select on that declaration:
@@ -16,7 +17,7 @@ commands select on that declaration:
 |---------|------|---------|
 | `harness-autonomy` | `block` + `policy` rules at gating or provisional tier | The merge decision: can this change land without a person? |
 | `harness-gate` | `block` rules at gating tier | Is the configuration broken? |
-| `harness-security` | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup | What should a security reviewer read? |
+| `harness-security` | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup and secret verification | What should a security reviewer read? |
 | `harness-lint` | `advice` rules plus system analysis | How healthy is the setup? |
 
 ## Attacker model
@@ -61,6 +62,39 @@ the host OS or the AI runtime itself.
   cross-component flows through phantom MCP tool references, and scans for
   known CVEs via OSV.dev
 
+## Network use
+
+Every command is offline on a local target unless one of these opt-in flags
+is passed. Separately, `harness-lint` and `harness-security` fetch a target
+given as an `https://` URL (a shallow `git clone` or a zip download, HTTPS
+only) into a temporary directory that is deleted after the scan; nothing
+fetched is executed, and `--fix`, `--watch`, `--rules-from-target`, `--since`
+and `--verify-secrets` are refused for such a target.
+
+- `harness-security --cve` sends dependency names and versions to OSV.dev.
+- `harness-security --review` (and `harness-review`) sends component text to
+  the configured LLM provider, with likely secrets redacted first.
+- `harness-security --verify-secrets` checks whether a literal secret reported
+  by `mcp/no-plaintext-secrets`, `hooks/env-credential-override` or
+  `security/credential-file-present` is live. Only a value whose format names
+  its issuer is checked, and it is sent only to that issuer, in one read-only
+  HTTPS request with a 5-second timeout, no retries and no redirects:
+  GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`) to
+  `GET https://api.github.com/user`, Anthropic keys (`sk-ant-`) to
+  `GET https://api.anthropic.com/v1/models`, OpenAI keys (`sk-proj-`, or
+  `sk-` with OpenAI's `T3BlbkFJ` marker) to
+  `GET https://api.openai.com/v1/models`. Any other value, including a bare
+  `sk-` key that several vendors issue, is never sent and is reported as
+  `unknown`. Each distinct secret is checked once, at most 50 per run, and
+  the secret never appears in terminal, JSON or SARIF output. A scanned
+  repository can therefore cause at most those requests to those three hosts,
+  and learns nothing from them. Run it where outbound requests are not
+  rewritten: a proxy that injects its own credentials for these hosts makes
+  every key look live.
+
+These flags never apply to `harness-lint`, `harness-gate` or
+`harness-autonomy`.
+
 ## What it does NOT defend against
 
 - **Runtime behavior**: the tool performs static analysis only; it cannot
@@ -103,17 +137,27 @@ restricted:
   contributor from disabling a gate by adding a comment to the component that
   trips it.
 - **`policy`, `signal` and `advice` rules remain inline-suppressible**, in
-  every command. A suppressed finding is removed from the output, and
-  `harness-autonomy` does not currently list inline suppressions in its
-  coverage block.
+  every command. A suppressed finding is removed from the findings, but it is
+  never silent: `harness-security`, `harness-lint` and `harness-autonomy`
+  print how many findings inline comments suppressed, and carry the count in
+  JSON (`inline_suppressed`; `coverage.inline_suppressed` and
+  `evidence.inline_suppressions` for autonomy) and SARIF
+  (`inlineSuppressed` in the run properties).
+- **`--show-suppressed` reports them anyway.** The suppressed findings are
+  listed, marked `(suppressed)` in the terminal, `"suppressed": true` in JSON
+  and with an `inSource` SARIF suppression, and they count toward
+  `--fail-on-*`, `--enforce strict` and the `harness-autonomy` verdict. A
+  reviewer or CI job that does not trust the scanned files to waive their own
+  findings passes this flag. Without it, exit codes are unchanged.
 
 **Trust assumption:** for non-block rules, an inline suppression is trusted
 when the file is reviewed by a human before merge. In an auto-merge flow
 (ADLC), where changes may land without human review, a contributor could add a
 suppression to hide a policy finding and turn `REVIEW_REQUIRED` into `PASS`.
-Projects using `harness-autonomy` in an auto-merge policy should protect
-instruction files with CODEOWNERS or equivalent review requirements so that
-suppression edits require approval.
+Projects using `harness-autonomy` in an auto-merge policy should either run it
+with `--show-suppressed`, so inline comments cannot change the verdict, or
+protect instruction files with CODEOWNERS or equivalent review requirements so
+that suppression edits require approval.
 
 ### Baseline file
 
@@ -128,6 +172,24 @@ Unlike an inline comment, a baseline applies to every rule effect, including
 point in time. A contributor who can edit the baseline file can mark new
 findings as pre-existing. The baseline file should be protected by CODEOWNERS
 or kept outside the scanned tree so that only trusted reviewers can update it.
+
+### `--since REF`
+
+`--since` hides findings that already existed at a git ref. The ref is a
+command-line argument, so it carries the trust of the CI configuration that
+passes it, like `--exclude`. It is resolved once with
+`git rev-parse --verify REF^{commit}` (a ref that starts with `-` is
+rejected), and the tree is copied raw with `git ls-tree` and
+`git cat-file --batch` into a temporary directory: no checkout, no hooks, no
+filter drivers, no shell. Paths go through `safe_join()`, symlinks are kept
+only when they resolve inside the copy, excluded files are never written, and
+a blob over `--max-file-bytes` is replaced by a sparse placeholder of the same
+size so the scan of the ref trips the same limit.
+
+**Trust assumption:** a ref the change under review can move (for example its
+own branch) can make the change's findings look pre-existing. An auto-merge
+policy should pass the protected base, such as `origin/main` or the pull
+request's base SHA.
 
 `--exclude` patterns are command-line flags set by whoever invokes the tool,
 not by the scanned content, so they carry the trust of the CI configuration

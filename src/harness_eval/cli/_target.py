@@ -62,6 +62,21 @@ def is_remote_target(path: str) -> bool:
     return target_kind(path) != "local"
 
 
+def reject_for_fetched_target(path: str, **flags: Any) -> None:
+    """Refuse options that need a local directory when *path* is a URL or zip.
+
+    Each keyword is an option name in Python form (``since`` for ``--since``)
+    and its value; a truthy value on a fetched target is a usage error. Runs
+    before anything is downloaded.
+    """
+    if not is_remote_target(path):
+        return
+    for name, value in flags.items():
+        if value:
+            flag = "--" + name.replace("_", "-")
+            raise click.UsageError(f"{flag} works only on a local directory, not on {path}")
+
+
 def open_target(path: str, subdir: str | None, limits: ScanLimits) -> ScanTarget:
     """Fetch *path* for the life of the current Click command.
 
@@ -90,12 +105,20 @@ def _relabel_finding(finding: Finding, target: ScanTarget) -> Finding:
     data = finding.data
     if data:
         data = {k: target.scrub(v) if isinstance(v, str) else v for k, v in data.items()}
+    fix = finding.fix
+    if fix is not None:
+        fix = replace(
+            fix,
+            description=target.scrub(fix.description),
+            replacement=target.scrub(fix.replacement) if fix.replacement else fix.replacement,
+        )
     return replace(
         finding,
         location=replace(finding.location, file=target.display_path(finding.location.file)),
         message=target.scrub(finding.message),
         suggestion=target.scrub(finding.suggestion) if finding.suggestion else None,
         data=data,
+        fix=fix,
     )
 
 
@@ -109,6 +132,7 @@ def relabel_results(results: list[InspectionResult], target: ScanTarget) -> list
             r,
             target_path=target.display_path(r.target_path),
             diagnostics=[_relabel_finding(d, target) for d in r.diagnostics],
+            suppressed_diagnostics=[_relabel_finding(d, target) for d in r.suppressed_diagnostics],
         )
         for r in results
     ]

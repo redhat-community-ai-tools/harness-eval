@@ -14,14 +14,14 @@ Not all commands behave the same way:
 
 | Command | Sends data externally? | Where |
 |---------|----------------------|-------|
-| `lint` | No. Fully offline. | Nowhere |
+| `lint` | No, unless the target is an `https://` URL | A URL target: the Git host or zip URL you name, to fetch it |
 | `review` | Yes (CLI only) | Gemini or Anthropic API (your choice) |
-| `security` | Scan: No. With `--review`: Yes (CLI only) | Gemini or Anthropic API |
+| `security` | Scan: No, unless the target is an `https://` URL. With `--review`, `--cve` or `--verify-secrets`: Yes (CLI only) | A URL target: the Git host or zip URL you name, to fetch it. `--review`: Gemini or Anthropic API. `--cve`: package names and versions to OSV. `--verify-secrets`: each literal secret found, only to the provider that issued it (GitHub, Anthropic or OpenAI API) |
 | `skill` | Lint: No. With `--rubric`: Yes (CLI only) | Gemini or Anthropic API |
 
 When used as a Claude Code plugin, review and security commands run inside your existing Claude session. No additional API calls are made. The same applies when used as Cursor commands.
 
-The lint command never contacts any external service. You can run it air-gapped.
+On a local directory or file, the lint command never contacts any external service. You can run it air-gapped. Only a target you give as an `https://` URL (a Git repository or a zip) is fetched over the network.
 
 ## How the code is protected
 

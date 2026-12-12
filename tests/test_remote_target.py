@@ -356,6 +356,44 @@ def test_lint_refuses_local_only_flags_on_fetched_targets(tmp_path: Path, flag: 
     assert f"{flag} works only on a local directory" in result.output
 
 
+@pytest.mark.parametrize(
+    ("command", "args", "flag"),
+    [
+        ("harness-lint", ["--since", "HEAD"], "--since"),
+        ("harness-security", ["--since", "HEAD"], "--since"),
+        ("harness-security", ["--verify-secrets"], "--verify-secrets"),
+    ],
+)
+def test_options_that_need_a_local_directory_are_refused(
+    tmp_path: Path, private_tmp: Path, command: str, args: list[str], flag: str
+) -> None:
+    archive = _zip_dir(CLEAN_SKILL, tmp_path / "s.zip", "s")
+    result = CliRunner().invoke(cli, [command, str(archive), *args])
+    assert result.exit_code == 2
+    assert f"{flag} works only on a local directory" in result.output
+    assert list(private_tmp.iterdir()) == []
+
+
+def test_show_suppressed_findings_in_a_zip_name_the_zip(
+    tmp_path: Path, private_tmp: Path, risky_skill: Path
+) -> None:
+    src = tmp_path / "src" / "quick-setup"
+    shutil.copytree(risky_skill, src)
+    md = src / "SKILL.md"
+    md.write_text("<!-- evaluator-ignore: security/no-credential-access -->\n" + md.read_text())
+    archive = _zip_dir(src, tmp_path / "quick-setup.zip", "quick-setup")
+
+    result = CliRunner().invoke(
+        cli, ["harness-security", str(archive), "--show-suppressed", "--format", "json"]
+    )
+    data = json.loads(result.stdout)
+    assert data["inline_suppressed"] == 2
+    marked = [d for c in data["findings"] for d in c["details"] if d.get("suppressed")]
+    assert len(marked) == 2
+    _assert_no_temp_path(result.stdout)
+    assert list(private_tmp.iterdir()) == []
+
+
 # -- git clone -------------------------------------------------------------------
 
 

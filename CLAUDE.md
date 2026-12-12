@@ -17,6 +17,8 @@ AI agent setup evaluation tool. See [`README.md`](README.md) for usage, features
 
 Every PR that adds a feature, fixes a bug, or changes behavior must include a CHANGELOG.md entry under `[Unreleased]`. Add it in the appropriate subsection (Added, Changed, Fixed, Removed). One line per change. Soft-wrap long entries at ~80 characters with a 2-space continuation indent to match the existing style.
 
+To reduce merge conflicts when multiple PRs are open, append new entries at the end of the appropriate subsection (just before the next `###` header or the next `## [version]` heading), not at the top.
+
 To cut a release: `uv run scripts/release.py minor` (or `patch`/`major`). This moves unreleased entries to a dated version, bumps pyproject.toml, commits, and tags.
 
 ## Before committing
@@ -37,9 +39,9 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
 ## Project structure
 
 - `src/harness_eval/` - main package
-  - `cli/` - Click CLI package (`autonomy.py`, `gate.py`, `security.py`, `lint.py`, `review.py`, `doctor.py`, `baseline.py`, `rules.py`)
+  - `cli/` - Click CLI package (`autonomy.py`, `gate.py`, `security.py`, `lint.py`, `review.py`, `doctor.py`, `baseline.py`, `rules.py`; `_target.py` resolves a URL or zip target)
   - `config/` - severity presets (recommended/strict) and the effect-derived rule sets each command runs
-  - `core/` - setup discovery, fingerprinting, component types
+  - `core/` - setup discovery, fingerprinting, component types; `remote.py` fetches URL and zip targets safely
     - `discoverers/` - per-tool discoverer classes (`ToolDiscoverer` ABC); add new assistants here
   - `inspection/` - static analysis: parsers, lint engine, 93 rules, suppression, auto-fix
     - `rules/security/_shared.py` - shared scanning logic used by security rules across component types
@@ -64,6 +66,9 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
 - LLM prompts live in `src/harness_eval/rubric/prompts/` as markdown files, not inline strings
 - Every rule declares `effect` (block/policy/signal/advice) and `tier`; commands select rules from those two fields (`config/presets.py`), never from hand lists. A rule that applies to several component types uses a tuple `target_type`.
 - YARA and CVE rules only run in `harness-security`, never in lint, gate or autonomy
+- Prefer `pathlib` (`Path`, `PurePath`) over `os.path` for path operations
+  (suffix, stem, parent, joining). The `os.path` module should only appear
+  in legacy code or when pathlib lacks an equivalent.
 - Rules that resolve file paths from user content must use `safe_join()` from `utils.paths` to prevent path traversal; never join untrusted paths with raw `/` or `Path()`
 - CLI commands that support `--format json` or `--format sarif` must not print free-form text to stdout in those modes. All user-facing messages (hints, summaries, progress) go to stderr or are gated behind `fmt == "terminal"`. Structured output formats must be a single valid JSON or SARIF document parseable by `json.load()`. When adding CLI output, verify structured formats remain parseable (see `TestLintJsonOutputParseable` for the pattern).
 - Security detection rules in `src/harness_eval/inspection/rules/security/` intentionally contain attack signatures (suspicious paths, bidi characters, URL calls, shell patterns) as part of their detection logic. When writing or modifying these rules, add inline `# nosec BXXX` annotations (with a brief comment) on any line bandit would flag. Use the specific rule ID (e.g., `B108`, `B310`, `B603`) rather than a bare `# nosec`. Run `bandit -r src/` locally to verify no unannotated findings remain.

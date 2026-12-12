@@ -29,7 +29,7 @@ commands select on:
 |---------|------|------|-----------|
 | `harness-autonomy` | Can this change merge without a person? | `block` + `policy` rules that have passed the corpus. Never a heuristic. | 0 PASS, 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error |
 | `harness-gate` | Is the configuration broken? | `block` rules at gating tier (`--include-provisional` adds the rest) | 1 on any error or warning |
-| `harness-security` | What should a security reviewer read? | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup and LLM review | 0 unless `--fail-on-*` |
+| `harness-security` | What should a security reviewer read? | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup, secret verification and LLM review | 0 unless `--fail-on-*` |
 | `harness-lint` | How healthy is the setup? | `advice` rules plus system analysis (token budget, triggers, dependencies). `--all` runs every rule. | 0 unless `--fail-on-*` |
 
 Plus `harness-review` (LLM rubric review; Gemini, Anthropic or any
@@ -92,10 +92,17 @@ should have:
   exact list is generated into
   [`docs/rules-reference.md`](docs/rules-reference.md#rules-harness-autonomy-runs)
   and changes only when a rule changes its own declaration.
-- **About the change, not the history.** With `--compare <checkout of the base
-  revision>` only findings the change introduced decide the verdict; the rest
-  are listed under `pre_existing`. The GitHub Action does this on pull requests
-  by default.
+- **About the change, not the history.** With `--since <git ref>` (or
+  `--compare <checkout of the base revision>`) only findings the change
+  introduced decide the verdict; the rest are listed under `pre_existing`.
+  `--since` reads the base from git into a temporary directory, without
+  touching the working tree or running hooks. The GitHub Action does this on
+  pull requests by default.
+
+  ```bash
+  harness-eval harness-autonomy . --since origin/main
+  ```
+
 - **Three outcomes.** `PASS` (exit 0): no defect, no unaccepted policy fact.
   `FAIL` (exit 1): a defect; the change is wrong. `REVIEW_REQUIRED` (exit 2):
   the change introduces a policy fact that a person has not accepted yet.
@@ -122,8 +129,9 @@ should have:
 
 - **Bound to what was scanned.** The JSON and SARIF output carry `coverage`
   (which rules ran, which did not apply and why, skipped composed layers,
-  baseline suppressions) and `evidence` (setup fingerprint, git revision,
-  digests of the rule catalog, the severity configuration and the policy file).
+  baseline and inline-comment suppressions) and `evidence` (setup fingerprint,
+  git revision, digests of the rule catalog, the severity configuration and
+  the policy file).
   Two runs with the same fingerprint, revision and digests are the same
   evaluation, which is what a policy engine needs to cache or audit a verdict.
 - **Quiet where its facts do not apply.** An agent or skill that a pipeline
@@ -234,9 +242,24 @@ techniques and OWASP / MITRE ATLAS mappings is in
   Removed rule ids keep working as aliases. **Note:** `block`-effect
   rules cannot be suppressed by inline `evaluator-ignore` comments —
   the scanned file cannot waive its own blocking defects.
+- **See what the scanned files suppressed**: the comment lives in the file
+  being reviewed, so a skill can hide its own findings. `harness-security`,
+  `harness-lint` and `harness-autonomy` always print how many findings
+  inline comments suppressed (`inline_suppressed` in JSON, `inlineSuppressed`
+  in SARIF run properties). `--show-suppressed` reports them anyway, marked
+  `(suppressed)` in the terminal, `"suppressed": true` in JSON and with an
+  `inSource` SARIF suppression, and counts them toward `--fail-on-*`,
+  `--enforce strict` and the autonomy verdict.
 - **Adopt incrementally**: `harness-eval baseline . --output .harness-eval-baseline.json`,
   then `--baseline` on any command. `harness-autonomy` counts suppressed
   findings in its coverage block instead of hiding them.
+- **Report only what a change added**: `--since origin/main` on
+  `harness-autonomy`, `harness-gate`, `harness-security` and `harness-lint`
+  also scans the target as it was at that git ref and hides findings that
+  already existed there (autonomy lists them as `pre_existing`). The count is
+  printed and recorded as `since` in JSON and SARIF. It combines with
+  `--baseline`, which is applied first; an unknown ref or a target outside a
+  git repository is a usage error.
 - **Exclude files**: `--exclude "vendor/**"` (repeatable). `.env`,
   `credentials` paths and `*.pem` / `*.key` / `id_rsa` are excluded by default.
 - **Report without failing**: `--enforce advisory` on lint and security.
@@ -244,13 +267,22 @@ techniques and OWASP / MITRE ATLAS mappings is in
 ## How it stays trustworthy
 
 - **Offline by default.** `harness-autonomy`, `harness-gate`, `harness-lint`
-  and `harness-security` make no network calls. `harness-security --cve`
+  and `harness-security` make no network calls on a local target. `harness-security --cve`
   (OSV lookup) and any LLM review are opt-in, and likely secrets are redacted
   before a prompt leaves the machine. An `https://` target for
   `harness-security` or `harness-lint` is fetched into a temporary directory
   (shallow `git clone` with hooks, submodules and non-HTTPS transports off, or
   a zip checked for unsafe paths and sizes before extraction) and deleted
   after the scan; see [`docs/INSTALL.md`](docs/INSTALL.md#cli-tool).
+- **Secret verification is opt-in.** `harness-security --verify-secrets`
+  checks whether a literal secret found in the configuration is live, and
+  labels the finding `verified`, `rejected` or `unknown`. A secret is sent
+  only to the provider that issued its format, in one read-only request:
+  GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`) to
+  `api.github.com`, Anthropic keys (`sk-ant-`) to `api.anthropic.com`,
+  OpenAI keys (`sk-proj-`) to `api.openai.com`. Any other value never leaves
+  the machine and stays `unknown`. A live secret is raised to an error; the
+  secret itself never appears in the output.
 - **Nothing from the scanned tree executes.** Project YAML rules are
   declarative regexes, load only into `harness-lint --rules-from-target`, and
   carry effect `signal`, so they can never enter a gate. Python rule providers
