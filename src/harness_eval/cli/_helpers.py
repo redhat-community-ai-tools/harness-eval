@@ -101,9 +101,11 @@ def apply_since(
             filtered, dropped = filter_pre_existing(
                 results, base_results, _scan_root(target), _scan_root(tree.path)
             )
+            # Build the summary while the tree exists: tree.path is removed on exit.
+            summary = since_summary(tree, dropped)
     except SinceRefError as e:
         raise click.UsageError(str(e)) from e
-    return filtered, since_summary(tree, dropped)
+    return filtered, summary
 
 
 def emit_output(text: str, output_path: str | None) -> None:

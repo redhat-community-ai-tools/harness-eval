@@ -175,6 +175,51 @@ def test_gate_since_reports_only_the_new_finding(tmp_path: Path) -> None:
     assert "pre-existing finding(s) hidden" in result.stderr
 
 
+def test_security_since_sarif_carries_the_hidden_count(repo: Path) -> None:
+    result = CliRunner().invoke(
+        cli, ["harness-security", str(repo), "--since", "HEAD", "--format", "sarif"]
+    )
+    run = json.loads(result.stdout)["runs"][0]
+    assert run["properties"]["harnessEval.since"]["suppressed"] == 1
+    assert run["properties"]["harnessEval.since"]["ref"] == "HEAD"
+    assert _servers([r["message"]["text"] for r in run["results"]]) == {"two"}
+
+
+def test_gate_since_sarif_carries_the_hidden_count(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    (root / "skills" / "old").mkdir(parents=True)
+    (root / "skills" / "old" / "SKILL.md").write_text("Just a body, no frontmatter.\n")
+    _git(root, "init", "-q")
+    _commit_all(root, "base")
+    (root / "skills" / "new").mkdir()
+    (root / "skills" / "new" / "SKILL.md").write_text("Just a body, no frontmatter.\n")
+
+    result = CliRunner().invoke(
+        cli, ["harness-gate", str(root), "--since", "HEAD", "--format", "sarif"]
+    )
+    run = json.loads(result.stdout)["runs"][0]
+    assert run["properties"]["harnessEval.since"]["suppressed"] >= 1
+    uris = [
+        loc["physicalLocation"]["artifactLocation"]["uri"]
+        for r in run["results"]
+        for loc in r.get("locations", [])
+    ]
+    assert uris
+    assert all("new/" in u for u in uris)
+
+
+def test_autonomy_since_sarif_nests_since_under_autonomy(repo: Path) -> None:
+    result = CliRunner().invoke(
+        cli, ["harness-autonomy", str(repo), "--since", "HEAD", "--format", "sarif"]
+    )
+    assert result.exit_code == EXIT_REVIEW_REQUIRED, result.output
+    props = json.loads(result.stdout)["runs"][0]["properties"]
+    since = props["harnessEval.autonomy"]["since"]
+    assert since["ref"] == "HEAD"
+    assert since["pre_existing"] == 1
+    assert "harnessEval.since" not in props
+
+
 def test_since_a_second_commit(repo: Path) -> None:
     _commit_all(repo, "head: second finding")
     result = CliRunner().invoke(
