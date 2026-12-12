@@ -266,7 +266,7 @@ class TestClaudeMdReferencesNonexistentCommand:
         (root / ".claude" / "CLAUDE.md").write_text("Before committing, run /lint-all.\n")
         found = _missing(root)
         assert [d.data["name"] for d in found] == ["lint-all"]
-        assert found[0].location.file.endswith(".claude/CLAUDE.md")
+        assert Path(found[0].location.file).parts[-2:] == (".claude", "CLAUDE.md")
 
     def test_other_assistants_context_files_are_not_checked(self, tmp_path: Path) -> None:
         root = tmp_path / "repo"
