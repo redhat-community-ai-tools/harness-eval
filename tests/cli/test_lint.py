@@ -78,3 +78,77 @@ class TestLintOutputFlag:
         assert output_file.exists()
         content = output_file.read_text()
         assert len(content) > 0
+
+
+def _three_defect_setup(tmp_path: Path) -> Path:
+    """A shadowed allow entry, a missing slash command and two unread skill
+    keys in one setup, next to an existing /deploy skill."""
+    import json
+
+    root = tmp_path / "repo"
+    skill = root / ".claude" / "skills" / "deploy"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(
+        "---\nname: deploy\ndescription: Deploy the service to staging.\n"
+        "tools: Bash\nlicence: MIT\n---\n\n# Deploy\n\nDeploy the service.\n"
+    )
+    (root / ".claude" / "settings.json").write_text(
+        json.dumps({"permissions": {"allow": ["Bash(git status)"], "ask": ["Bash(git status)"]}})
+    )
+    (root / "CLAUDE.md").write_text(
+        "# Project\n\nBefore committing, run /lint-all.\nAlways invoke /deploy for deployments.\n"
+    )
+    return root
+
+
+class TestLintStructuredOutputAcrossComponentTypes:
+    """Hooks, context-file and frontmatter findings stay one parseable document."""
+
+    ASK_SHADOWED = "hooks/permission-ask-shadowed"
+    MISSING_COMMAND = "claude-md/references-nonexistent-command"
+    UNKNOWN_KEY = "frontmatter/unknown-key"
+
+    @staticmethod
+    def _findings(data: dict) -> list[dict]:
+        return [
+            f
+            for kind, components in data["inspection"].items()
+            if kind != "summary"
+            for component in components
+            for f in component.get("findings", [])
+        ]
+
+    def test_all_json_is_one_document_with_the_three_rules(self, tmp_path: Path) -> None:
+        import json
+
+        root = _three_defect_setup(tmp_path)
+        result = CliRunner().invoke(cli, ["harness-lint", str(root), "--all", "--format", "json"])
+        data = json.loads(result.output)
+        by_rule: dict[str, list[dict]] = {}
+        for f in self._findings(data):
+            by_rule.setdefault(f["rule"], []).append(f)
+        assert len(by_rule[self.ASK_SHADOWED]) == 1
+        assert len(by_rule[self.MISSING_COMMAND]) == 1
+        assert len(by_rule[self.UNKNOWN_KEY]) == 2
+        assert by_rule[self.MISSING_COMMAND][0]["data"] == {"name": "lint-all", "line": 3}
+        assert by_rule[self.ASK_SHADOWED][0]["rule_effect"] == "block"
+        assert by_rule[self.UNKNOWN_KEY][0]["rule_effect"] == "advice"
+
+    def test_default_lint_runs_only_the_two_advice_rules(self, tmp_path: Path) -> None:
+        import json
+
+        root = _three_defect_setup(tmp_path)
+        result = CliRunner().invoke(cli, ["harness-lint", str(root), "--format", "json"])
+        rules = {f["rule"] for f in self._findings(json.loads(result.output))}
+        assert self.MISSING_COMMAND in rules
+        assert self.UNKNOWN_KEY in rules
+        assert self.ASK_SHADOWED not in rules
+
+    def test_sarif_is_one_document(self, tmp_path: Path) -> None:
+        import json
+
+        root = _three_defect_setup(tmp_path)
+        result = CliRunner().invoke(cli, ["harness-lint", str(root), "--all", "--format", "sarif"])
+        data = json.loads(result.output)
+        rule_ids = {r["ruleId"] for r in data["runs"][0]["results"]}
+        assert {self.ASK_SHADOWED, self.MISSING_COMMAND, self.UNKNOWN_KEY} <= rule_ids

@@ -59,7 +59,7 @@ The most common CI failure is forgetting `ruff format`. `mypy` runs in strict mo
   - `config/` - severity presets (recommended/strict) and the effect-derived rule sets each command runs
   - `core/` - setup discovery, fingerprinting, component types; `remote.py` fetches URL and zip targets safely
     - `discoverers/` - per-tool discoverer classes (`ToolDiscoverer` ABC); add new assistants here
-  - `inspection/` - static analysis: parsers, lint engine, 94 rules, suppression, auto-fix
+  - `inspection/` - static analysis: parsers, lint engine, 97 rules, suppression, auto-fix
     - `rules/security/_shared.py` - shared scanning logic used by security rules across component types
     - `harness_formats/` - per-format mappers (one per `source_tool`) into the normalized pipeline-harness model consumed by `rules/harness/`
   - `rubric/` - LLM-based issue detection; prompts in `rubric/prompts/`
