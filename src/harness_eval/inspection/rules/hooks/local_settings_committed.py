@@ -26,7 +26,7 @@ from harness_eval.inspection.types import (
 
 def _allow_count(path: Path) -> int | None:
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
     if not isinstance(data, dict):

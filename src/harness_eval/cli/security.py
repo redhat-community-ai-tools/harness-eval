@@ -550,7 +550,7 @@ def eval_setup_security(
 
         from harness_eval.baseline import filter_baselined
 
-        bl_data = _json_bl.loads(Path(baseline_path).read_text())
+        bl_data = _json_bl.loads(Path(baseline_path).read_text(encoding="utf-8"))
         results = filter_baselined(results, bl_data)
 
     results, skip_notices = _clean_results(results)

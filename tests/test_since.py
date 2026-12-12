@@ -171,7 +171,7 @@ def test_gate_since_reports_only_the_new_finding(tmp_path: Path) -> None:
     assert result.exit_code == 1
     findings = json.loads(result.stdout)
     assert findings
-    assert all("/new/" in f["file"] for f in findings)
+    assert all("new" in Path(f["file"]).parts for f in findings)
     assert "pre-existing finding(s) hidden" in result.stderr
 
 

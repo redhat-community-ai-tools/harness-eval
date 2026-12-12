@@ -23,7 +23,7 @@ class TestCLIExitCodes:
         result = subprocess.run(
             ["uv", "run", "harness-eval", "harness-lint", str(FIXTURES / "sample-setup-a")],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
         )
         assert result.returncode == 0
 
@@ -39,7 +39,7 @@ class TestCLIExitCodes:
                 "--fail-on-error",
             ],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
         )
         assert result.returncode == 1
 
@@ -55,7 +55,7 @@ class TestCLIExitCodes:
                 "--fail-on-warning",
             ],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
         )
         assert result.returncode == 1
 
@@ -73,7 +73,7 @@ class TestCLIExitCodes:
                 "json",
             ],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
         )
         assert result.returncode == 0
         parsed = json.loads(result.stdout)
@@ -93,7 +93,7 @@ class TestCLIExitCodes:
                 "sarif",
             ],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
         )
         assert result.returncode == 0
         parsed = json.loads(result.stdout)
@@ -156,7 +156,7 @@ class TestTiktokenFallbackIntegration:
         result = subprocess.run(
             ["uv", "run", "harness-eval", "harness-lint", str(FIXTURES / "sample-setup-a")],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
             env={**__import__("os").environ, "TIKTOKEN_CACHE_DIR": "/nonexistent"},
         )
         tokens._reset()
@@ -170,7 +170,7 @@ class TestSelfDogfood:
         result = subprocess.run(
             ["uv", "run", "harness-eval", "harness-lint", str(REPO_ROOT)],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
             timeout=120,
         )
         assert result.returncode == 0, f"Dogfood crashed:\n{result.stderr}"
@@ -182,7 +182,7 @@ class TestSelfDogfood:
         result = subprocess.run(
             ["uv", "run", "harness-eval", "harness-lint", str(REPO_ROOT), "--format", "json"],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # what the CLI writes to a pipe on every platform
             timeout=120,
         )
         assert result.returncode == 0

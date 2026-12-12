@@ -19,7 +19,7 @@ _TIMEOUT = 10
 
 def _parse_requirements_txt(path: Path) -> list[dict[str, str]]:
     deps: list[dict[str, str]] = []
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or line.startswith("-"):
             continue
@@ -31,7 +31,7 @@ def _parse_requirements_txt(path: Path) -> list[dict[str, str]]:
 
 def _parse_pyproject_toml(path: Path) -> list[dict[str, str]]:
     deps: list[dict[str, str]] = []
-    content = path.read_text()
+    content = path.read_text(encoding="utf-8")
     in_deps = False
     for line in content.splitlines():
         stripped = line.strip()
@@ -53,7 +53,7 @@ def _parse_pyproject_toml(path: Path) -> list[dict[str, str]]:
 def _parse_package_json(path: Path) -> list[dict[str, str]]:
     deps: list[dict[str, str]] = []
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return deps
     for section in ("dependencies", "devDependencies"):

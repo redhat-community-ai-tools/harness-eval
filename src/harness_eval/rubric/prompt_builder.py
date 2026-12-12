@@ -9,9 +9,9 @@ from harness_eval.rubric.types import IssueCategory
 
 _PROMPTS_DIR = Path(__file__).parent / "prompts"
 
-SYSTEM_PROMPT = (_PROMPTS_DIR / "system.md").read_text().strip()
-ISSUE_TEMPLATE = (_PROMPTS_DIR / "issue-template.md").read_text()
-BATCH_TEMPLATE = (_PROMPTS_DIR / "batch-template.md").read_text()
+SYSTEM_PROMPT = (_PROMPTS_DIR / "system.md").read_text(encoding="utf-8").strip()
+ISSUE_TEMPLATE = (_PROMPTS_DIR / "issue-template.md").read_text(encoding="utf-8")
+BATCH_TEMPLATE = (_PROMPTS_DIR / "batch-template.md").read_text(encoding="utf-8")
 
 
 def _untrusted_json(value: str) -> str:

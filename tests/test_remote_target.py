@@ -603,7 +603,7 @@ def test_scan_target_display_paths(tmp_path: Path) -> None:
     )
     assert target.display_path(str(root / "skills" / "pdf" / "SKILL.md")) == "SKILL.md"
     assert target.display_path(str(root / "CLAUDE.md")) == "CLAUDE.md"
-    assert target.scrub(f"Referenced file {root}/skills/pdf/x.md is missing") == (
+    assert target.scrub(f"Referenced file {root / 'skills' / 'pdf' / 'x.md'} is missing") == (
         "Referenced file x.md is missing"
     )
     assert target.scrub(f"seen under {work}") == f"seen under {target.label}"

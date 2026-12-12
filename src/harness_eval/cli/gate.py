@@ -104,7 +104,7 @@ def harness_gate(
     if baseline_path:
         from harness_eval.baseline import filter_baselined
 
-        bl_data = json_mod.loads(Path(baseline_path).read_text())
+        bl_data = json_mod.loads(Path(baseline_path).read_text(encoding="utf-8"))
         before = sum(len(r.diagnostics) for r in results)
         results = filter_baselined(results, bl_data)
         baseline_suppressed = before - sum(len(r.diagnostics) for r in results)

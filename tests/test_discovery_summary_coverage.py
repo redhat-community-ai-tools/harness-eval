@@ -214,7 +214,7 @@ class TestDiscoverySummaryCoverage:
         # Direction 1: every collected path must be covered by some pattern
         uncovered = []
         for path in collected:
-            rel = str(path.relative_to(root))
+            rel = path.relative_to(root).as_posix()
             if not any(_path_matches_pattern(rel, p) for p in patterns):
                 uncovered.append(rel)
         assert not uncovered, (
@@ -224,7 +224,7 @@ class TestDiscoverySummaryCoverage:
         )
 
         # Direction 2: every summary pattern must match at least one path
-        rel_paths = [str(p.relative_to(root)) for p in collected]
+        rel_paths = [p.relative_to(root).as_posix() for p in collected]
         unmatched = []
         for pattern in patterns:
             if not any(_path_matches_pattern(r, pattern) for r in rel_paths):

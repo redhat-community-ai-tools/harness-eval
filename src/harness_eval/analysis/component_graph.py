@@ -118,7 +118,7 @@ def _parse_mcp_config(mcp_path: str) -> dict[str, dict[str, object]]:
     if not path.exists():
         return {}
     try:
-        raw = path.read_text()
+        raw = path.read_text(encoding="utf-8")
     except OSError:
         return {}
     from harness_eval.inspection.rules.mcp._shared import extract_servers, parse_config

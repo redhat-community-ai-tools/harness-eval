@@ -71,13 +71,13 @@ def load_capabilities() -> CapabilityTaxonomy:
     global _capabilities_cache
     if _capabilities_cache is not None:
         return _capabilities_cache
-    data = yaml.safe_load((_DATA_DIR / "capabilities.yaml").read_text())
+    data = yaml.safe_load((_DATA_DIR / "capabilities.yaml").read_text(encoding="utf-8"))
     _capabilities_cache = CapabilityTaxonomy(_raw=data)
     return _capabilities_cache
 
 
 def load_builtins() -> set[str]:
-    data = json.loads((_DATA_DIR / "builtins.json").read_text())
+    data = json.loads((_DATA_DIR / "builtins.json").read_text(encoding="utf-8"))
     return set(data["claude_code_commands"])
 
 
@@ -90,21 +90,21 @@ def load_builtin_slash_names() -> set[str]:
 
 
 def load_secret_prefixes() -> list[str]:
-    data = json.loads((_DATA_DIR / "secret_prefixes.json").read_text())
+    data = json.loads((_DATA_DIR / "secret_prefixes.json").read_text(encoding="utf-8"))
     return list(data)
 
 
 def load_tool_names() -> list[str]:
-    data = json.loads((_DATA_DIR / "tool_names.json").read_text())
+    data = json.loads((_DATA_DIR / "tool_names.json").read_text(encoding="utf-8"))
     return list(data)
 
 
 def load_hook_events() -> list[str]:
-    data = json.loads((_DATA_DIR / "hook_events.json").read_text())
+    data = json.loads((_DATA_DIR / "hook_events.json").read_text(encoding="utf-8"))
     return list(data["events"])
 
 
 def load_tautological_patterns() -> list[tuple[str, re.Pattern[str]]]:
-    data = json.loads((_DATA_DIR / "tautological_patterns.json").read_text())
+    data = json.loads((_DATA_DIR / "tautological_patterns.json").read_text(encoding="utf-8"))
     patterns = data["patterns"]
     return [(p["label"], re.compile(p["regex"], re.I)) for p in patterns]

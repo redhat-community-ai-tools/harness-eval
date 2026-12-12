@@ -96,3 +96,17 @@ exclude_dirs = ["tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+# Store paths relative to the checkout so data files from different CI legs
+# (other Python versions, Windows) can be combined by the `coverage` job.
+relative_files = true
+
+[tool.coverage.paths]
+# First entry is the canonical location; the others are how the same tree
+# appears in data recorded elsewhere (absolute checkout paths, Windows separators).
+source = [
+    "src/",
+    "*/src/",
+    "*\\src\\",
+]

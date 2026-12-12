@@ -189,7 +189,7 @@ def load_yaml_rules_from_dir(rules_dir: Path, catalog: RuleCatalog | None = None
         if not rule_file.is_file():
             continue
         try:
-            docs = list(yaml.safe_load_all(rule_file.read_text()))
+            docs = list(yaml.safe_load_all(rule_file.read_text(encoding="utf-8")))
         except Exception as e:
             logger.warning("Failed to parse YAML rule file %s: %s", rule_file, e)
             continue

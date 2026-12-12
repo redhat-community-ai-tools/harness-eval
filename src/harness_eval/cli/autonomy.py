@@ -554,7 +554,7 @@ def harness_autonomy(
         from harness_eval.baseline import filter_baselined
 
         try:
-            bl_data = json_mod.loads(Path(baseline_path).read_text())
+            bl_data = json_mod.loads(Path(baseline_path).read_text(encoding="utf-8"))
         except (OSError, json_mod.JSONDecodeError) as e:
             raise click.UsageError(f"cannot read baseline file {baseline_path}: {e}") from e
         before = sum(len(r.diagnostics) for r in results)

@@ -142,7 +142,7 @@ def apply_since(
 
 def emit_output(text: str, output_path: str | None) -> None:
     if output_path:
-        Path(output_path).write_text(text)
+        Path(output_path).write_text(text, encoding="utf-8")
     else:
         click.echo(text)
 

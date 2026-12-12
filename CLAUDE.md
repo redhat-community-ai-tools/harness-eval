@@ -15,8 +15,10 @@ AI agent setup evaluation tool. See [`README.md`](README.md) for usage, features
 
 ## Test matrix
 
-CI runs tests twice: `core` (`uv sync --extra dev`, no tiktoken) and
-`full` (`uv sync --all-extras`, includes tiktoken). `count_tokens()`
+CI runs tests with two dependency sets: `core` (`uv sync --extra dev`, no
+tiktoken) and `full` (`uv sync --all-extras`, includes tiktoken), each on
+Python 3.11, 3.12, 3.13 and 3.14 on Linux; `core` also runs on Windows
+(Python 3.12). `count_tokens()`
 returns `len(text) // 4` without tiktoken and actual BPE counts with
 it — for simple English text, BPE typically returns fewer tokens than
 chars/4. When writing tests with token-count assertions, use
@@ -38,7 +40,7 @@ To cut a release: `uv run scripts/release.py minor` (or `patch`/`major`). This m
 
 ## Before committing
 
-The CI runs 7 jobs: actionlint, lint (includes ruff + mypy), test, changelog, dogfood (autonomy, gate, security, lint), corpus, and docs. All must pass. Run this before committing:
+The CI runs 8 jobs: actionlint, lint (includes ruff + mypy), test (a matrix: Python 3.11-3.14 on Linux with the core and the full dependency set, plus Python 3.12 on Windows with the core set), coverage (combines the data of every test leg and fails under 70%), changelog, dogfood (autonomy, gate, security, lint), corpus, and docs. All must pass. Run this before committing:
 
 ```bash
 uv run ruff format src/ tests/ && uv run ruff check src/ tests/ && uv run pytest tests/ -q
@@ -88,4 +90,5 @@ The most common CI failure is forgetting `ruff format`. `mypy` runs in strict mo
 - Rules that resolve file paths from user content must use `safe_join()` from `utils.paths` to prevent path traversal; never join untrusted paths with raw `/` or `Path()`
 - CLI commands that support `--format json` or `--format sarif` must not print free-form text to stdout in those modes. All user-facing messages (hints, summaries, progress) go to stderr or are gated behind `fmt == "terminal"`. Structured output formats must be a single valid JSON or SARIF document parseable by `json.load()`. When adding CLI output, verify structured formats remain parseable (see `TestLintJsonOutputParseable` for the pattern).
 - Security detection rules in `src/harness_eval/inspection/rules/security/` intentionally contain attack signatures (suspicious paths, bidi characters, URL calls, shell patterns) as part of their detection logic. When writing or modifying these rules, add inline `# nosec BXXX` annotations (with a brief comment) on any line bandit would flag. Use the specific rule ID (e.g., `B108`, `B310`, `B603`) rather than a bare `# nosec`. Run `bandit -r src/` locally to verify no unannotated findings remain.
+- Name the encoding for every text file (`read_text(encoding="utf-8")`, `write_text(..., encoding="utf-8")`, `open(..., encoding="utf-8")`): the default is the locale code page on Windows, where CI also runs the tests. See `tests/test_text_encoding.py` for the CI gate.
 - Heavy dependencies (`numpy`, `scipy`, `scikit-learn`) must NOT be imported at module level — they add ~0.8 s to CLI startup (#140). Import them inside the functions that use them. Use `TYPE_CHECKING` guards for type annotations. See `utils/similarity.py` for the pattern and `tests/test_lazy_imports.py` for the CI gate.

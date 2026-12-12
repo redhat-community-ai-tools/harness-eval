@@ -169,7 +169,7 @@ class OverpermissiveGrants:
             context.scan_state[key] = True
 
             try:
-                data = json.loads(candidate.read_text())
+                data = json.loads(candidate.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, OSError, UnicodeDecodeError):
                 continue
             if not isinstance(data, dict):

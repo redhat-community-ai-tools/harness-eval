@@ -10,7 +10,9 @@ from harness_eval.inspection.engine import lint
 def _make_skill(tmp_path: Path, body: str) -> str:
     skill_dir = tmp_path / "test-skill"
     skill_dir.mkdir()
-    (skill_dir / "SKILL.md").write_text(f"---\nname: test-skill\ndescription: test\n---\n\n{body}")
+    (skill_dir / "SKILL.md").write_text(
+        f"---\nname: test-skill\ndescription: test\n---\n\n{body}", encoding="utf-8"
+    )
     return str(skill_dir)
 
 

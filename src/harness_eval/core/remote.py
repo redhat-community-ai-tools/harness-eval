@@ -232,7 +232,9 @@ def clone_repo(
             env=_git_env(),
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            text=True,
+            # git reports in UTF-8; the locale code page (Windows) may not decode it
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
