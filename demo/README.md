@@ -49,7 +49,7 @@ You install nothing else. Check whether you have it:
 uvx harness-eval --version
 ```
 
-If you see `harness-eval, version 8.2.0` or newer, you are ready. Go to step 3.
+If you see `harness-eval, version 8.3.0` or newer, you are ready. Go to step 3.
 
 If you see `command not found` (or `not recognized` on Windows), install uv
 with one line.
@@ -246,7 +246,7 @@ demo/
 file, for example `results/04-leaky-skill.security.txt`. Two values differ
 by design: `Duration` (the run time) and `Revision` (your git commit).
 
-The results were made with harness-eval 8.2.0. To re-create them:
+The results were made with harness-eval 8.3.0. To re-create them:
 
 ```bash
 sh regenerate.sh

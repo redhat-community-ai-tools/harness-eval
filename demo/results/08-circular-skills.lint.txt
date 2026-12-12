@@ -69,6 +69,6 @@ Uncategorized Files (security-only rules applied):
   .claude/hooks/block-rm.sh
 
 ---
-Evaluated with: harness-eval v8.2.0 (cli)
+Evaluated with: harness-eval v8.3.0 (cli)
 Duration: 0.0s | Components: 8 | Rules: 59
-Fingerprint: 1c1d21646c28 | Revision: (your git commit) | Rules digest: a94a398a2915
+Fingerprint: 1c1d21646c28 | Revision: (your git commit) | Rules digest: f58089faca74

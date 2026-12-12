@@ -5,7 +5,7 @@
 #   HARNESS_EVAL="uv run harness-eval" sh demo/regenerate.sh
 set -u
 cd "$(dirname "$0")" || exit 1
-CLI="${HARNESS_EVAL:-uvx harness-eval@8.2.0}"
+CLI="${HARNESS_EVAL:-uvx harness-eval@8.3.0}"
 
 rm -rf results
 mkdir -p results
