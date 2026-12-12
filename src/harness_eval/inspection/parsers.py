@@ -342,6 +342,17 @@ def parse_hooks(settings_path: str) -> ParsedHooks:
             parse_errors=[f"JSON parse error: {e}"],
         )
 
+    if not isinstance(data, dict):
+        # Valid JSON, but not the object a settings file is: nothing to read.
+        return ParsedHooks(
+            file_path=settings_path,
+            hooks=[],
+            raw_content=raw_content,
+            parse_errors=[
+                f"Settings file is not a JSON object (top level is {type(data).__name__})"
+            ],
+        )
+
     hooks: list[dict[str, Any]] = []
     hooks_data = data.get("hooks", {})
     if isinstance(hooks_data, dict):

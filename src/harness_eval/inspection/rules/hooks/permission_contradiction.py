@@ -22,7 +22,7 @@ from harness_eval.inspection.types import (
 
 def deny_covers_allow(deny: str, allow: str) -> bool:
     """Return True when the deny entry matches everything the allow entry permits."""
-    return entry_covers(deny, allow)
+    return entry_covers(deny, allow, strict=True)
 
 
 class HooksPermissionContradiction:
