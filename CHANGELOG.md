@@ -51,6 +51,10 @@ All notable changes to this project will be documented in this file.
   wrapper such as `env` or `docker run`. It shares its pattern list with
   `hooks/dangerous-command` (#155).
 
+- `harness-lint --skill-token-budget TOKENS` sets the token limit that
+  `content/token-budget` applies to a skill body, for teams whose limit
+  differs from the 5000-token Agent Skills guideline (#226).
+
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
   and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
