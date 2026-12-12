@@ -44,6 +44,9 @@ All notable changes to this project will be documented in this file.
   are checked for absolute paths, `..`, symlinks and the scan limits before
   any write. The temporary copy is always deleted, and reports name the URL
   or zip with paths relative to the scanned root.
+- Document dual CI test matrix (`core` / `full`) and tiktoken fallback
+  behavior in CLAUDE.md so agents write token-count assertions that pass
+  under both tokenizers (#232).
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
