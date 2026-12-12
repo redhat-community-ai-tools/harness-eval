@@ -48,11 +48,64 @@ jobs:
         run: uv run scripts/sync_commands.py --check
 
   test:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        deps: [core, full]
+        # Every version `requires-python` admits, with and without the optional
+        # extras, plus one Windows leg (#143). "test (core)" and "test (full)"
+        # are the check names the single-version job used, so the 3.12 legs keep them.
+        include:
+          - {name: "test (core, py3.11)", id: linux-py3.11-core, os: ubuntu-latest, python: "3.11", deps: core}
+          - {name: "test (full, py3.11)", id: linux-py3.11-full, os: ubuntu-latest, python: "3.11", deps: full}
+          - {name: "test (core)", id: linux-py3.12-core, os: ubuntu-latest, python: "3.12", deps: core}
+          - {name: "test (full)", id: linux-py3.12-full, os: ubuntu-latest, python: "3.12", deps: full}
+          - {name: "test (core, py3.13)", id: linux-py3.13-core, os: ubuntu-latest, python: "3.13", deps: core}
+          - {name: "test (full, py3.13)", id: linux-py3.13-full, os: ubuntu-latest, python: "3.13", deps: full}
+          - {name: "test (core, py3.14)", id: linux-py3.14-core, os: ubuntu-latest, python: "3.14", deps: core}
+          - {name: "test (full, py3.14)", id: linux-py3.14-full, os: ubuntu-latest, python: "3.14", deps: full}
+          - {name: "test (core, windows)", id: windows-py3.12-core, os: windows-latest, python: "3.12", deps: core}
+    env:
+      # Without this, `uv sync` picks whichever compatible interpreter it finds first.
+      UV_PYTHON: ${{ matrix.python }}
+      # One data file per leg; the `coverage` job combines them.
+      COVERAGE_FILE: .coverage.${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install ${{ matrix.python }}
+
+      - name: Install dependencies
+        run: uv sync ${{ matrix.deps == 'full' && '--all-extras' || '--extra dev' }}
+
+      - name: Show interpreter
+        run: uv run python -VV
+
+      # No --cov-fail-under here: a single leg cannot reach the code that only
+      # runs with other extras or on another platform. The `coverage` job
+      # applies the threshold to all legs combined (#145).
+      - name: Run tests with coverage
+        run: uv run pytest -v --cov=src --cov-report=term-missing
+
+      - name: Upload coverage data
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.id }}
+          path: .coverage.${{ matrix.id }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  coverage:
+    needs: test
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -65,15 +118,22 @@ jobs:
         run: uv python install 3.12
 
       - name: Install dependencies
-        run: |
-          if [ "${{ matrix.deps }}" = "full" ]; then
-            uv sync --all-extras
-          else
-            uv sync --extra dev
-          fi
+        run: uv sync --extra dev
 
-      - name: Run tests with coverage
-        run: uv run pytest -v --cov=src --cov-report=term-missing --cov-fail-under=70
+      - name: Download coverage data from every test leg
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage-data
+          merge-multiple: true
+
+      # [tool.coverage.paths] in pyproject.toml maps each leg's paths
+      # (Windows separators included) onto this checkout's src/.
+      - name: Combine coverage
+        run: uv run coverage combine coverage-data/
+
+      - name: Coverage report (threshold on all legs combined)
+        run: uv run coverage report --show-missing --fail-under=70
 
   changelog:
     if: github.event_name == 'pull_request'

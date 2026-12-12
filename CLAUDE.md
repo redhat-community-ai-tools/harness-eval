@@ -23,7 +23,7 @@ To cut a release: `uv run scripts/release.py minor` (or `patch`/`major`). This m
 
 ## Before committing
 
-The CI runs 7 jobs: actionlint, lint (includes ruff + mypy), test, changelog, dogfood (autonomy, gate, security, lint), corpus, and docs. All must pass. Run this before committing:
+The CI runs 8 jobs: actionlint, lint (includes ruff + mypy), test (a matrix: Python 3.11-3.14 on Linux with the core and the full dependency set, plus Python 3.12 on Windows with the core set), coverage (combines the data of every test leg and fails under 70%), changelog, dogfood (autonomy, gate, security, lint), corpus, and docs. All must pass. Run this before committing:
 
 ```bash
 uv run ruff format src/ tests/ && uv run ruff check src/ tests/ && uv run pytest tests/ -q

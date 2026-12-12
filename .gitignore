@@ -14,6 +14,8 @@ venv/
 .ruff_cache/
 .pytest_cache/
 *.coverage
+.coverage.*
+coverage-data/
 htmlcov/
 .tox/
 .uv/
