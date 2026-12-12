@@ -57,7 +57,7 @@ The exact set, derived from the registry (effect block or policy, tier gating or
 | `command/script-exists` | block | provisional | command | Script files referenced in commands should exist |
 | `config/valid-structure` | block | gating | config | Validate current Codex, Gemini CLI, OpenCode, and Copilot settings shapes |
 | `content/activation-valid` | block | gating | claude_md | Validate activation metadata required by path-scoped instruction files |
-| `content/hardcoded-machine-path` | block | gating | skill | Flag machine-specific absolute paths that break portability |
+| `content/hardcoded-machine-path` | block | gating | skill,command | Flag machine-specific absolute paths that break portability (SKILL.md, the skill's other markdown files, and commands) |
 | `content/skill-script-exists` | block | provisional | skill | A script a skill runs through ${CLAUDE_SKILL_DIR} or ${CLAUDE_PLUGIN_ROOT} must exist |
 | `cross/duplicate-skill-id` | block | provisional | skill | Detect ambiguous duplicate skill IDs across supported discovery roots |
 | `frontmatter/allowed-tools-case` | block | provisional | skill,command,agent | Flag a tool entry that matches a built-in tool name only case-insensitively; tool names are case-sensitive, so the entry has no effect |
@@ -137,7 +137,7 @@ and verified against the registry in CI. Do not edit it by hand.
 | `content/circular-references` | advice | advisory | SETUP | skill |
 | `content/description-length` | advice | advisory | FILE | skill |
 | `content/duplicate-detection` | advice | advisory | PAIRWISE | skill |
-| `content/hardcoded-machine-path` | block | gating | FILE | skill |
+| `content/hardcoded-machine-path` | block | gating | FILE | skill,command |
 | `content/skill-script-exists` | block | provisional | FILE_FS | skill |
 | `content/token-budget` | advice | advisory | FILE | skill |
 | `content/total-description-budget` | advice | advisory | SETUP | skill |
@@ -467,7 +467,7 @@ These rules analyze relationships between multiple components. They run once per
 | `security/credential-file-present` | security | Flags a file inside a skill directory whose name matches a secret-file pattern (`.env`, `*.pem`, `*.key`, `id_rsa`, `credentials.json`, `*-service-account*.json`). `.env.example` and `*.pub` are allowed. | `skills/deploy/.env` committed | Filename glob |
 | `structural/symlink-escape` | security | Flags a symlink inside a skill directory that resolves outside the repository; its content is not under review. | `scripts/run.sh -> /tmp/evil` | Symlink resolution |
 | `cross/config-instruction-conflict` | quality | Detects contradictions between settings.json config and CLAUDE.md instructions. When config and instructions disagree, the AI gets conflicting signals. | CLAUDE.md says "never use Bash" but `permissions.allow` includes `Bash(*)` | Cross-file comparison |
-| `content/hardcoded-machine-path` | content | Flags absolute paths that are specific to one developer's machine. These break on other machines and in CI. | `/Users/alice/projects/myapp` or `/home/bob/.config` in a skill body | Path pattern matching |
+| `content/hardcoded-machine-path` | content | Flags absolute paths that are specific to one developer's machine. These break on other machines and in CI. Scans code blocks, inline code and frontmatter of `SKILL.md`, the skill's other markdown files (`references/`, docs) and commands; each finding carries the file and line and is listed under the component that contains it. Placeholder user names (`yourname`, `username`, `you`, `xxx`, `example`) and accounts every machine has (`runner`, `/Users/Shared`, `C:\Users\Public`) are not flagged. | `/Users/alice/projects/myapp` or `/home/bob/.config` in a skill body | Path pattern matching |
 
 ---
 
