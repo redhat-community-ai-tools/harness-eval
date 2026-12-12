@@ -60,6 +60,10 @@ All notable changes to this project will be documented in this file.
   bumps MINOR, a removed, renamed, retyped or redefined field bumps MAJOR, and
   MAJOR only changes in a major release of the package (#139).
 
+- `harness-lint --skill-token-budget TOKENS` sets the token limit that
+  `content/token-budget` applies to a skill body, for teams whose limit
+  differs from the 5000-token Agent Skills guideline (#226).
+
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
   and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
@@ -102,6 +106,14 @@ All notable changes to this project will be documented in this file.
 - `--baseline` no longer reports zero auto-fixable findings: filtering by a
   baseline recounts the fixable findings that remain instead of dropping
   the count (#233).
+- `harness-lint --format json|sarif --report-card FILE` printed the
+  certification summary on stdout after the document, so stdout was not
+  valid JSON. In a structured format the summary now goes to stderr.
+- Scanning `.` gave the report an empty setup name (`"setup": ""`); it is
+  now the name of the directory.
+- `harness-autonomy` lists under `coverage.skipped` the harness checks it
+  does not run on one layer of a composed configuration (an overlay or org
+  config, or a remote `base:`). The list was always empty.
 
 ## [8.1.0] - 2026-11-28
 
