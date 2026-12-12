@@ -97,18 +97,13 @@ def filter_baselined(
             not in baseline_set
         ]
         filtered.append(
-            InspectionResult(
-                target_path=r.target_path,
-                target_name=r.target_name,
-                tokens=r.tokens,
-                target_type=r.target_type,
+            replace(
+                r,
                 diagnostics=new_diags,
-                rules_run=r.rules_run,
                 error_count=sum(1 for d in new_diags if d.severity.value == "error"),
                 warning_count=sum(1 for d in new_diags if d.severity.value == "warning"),
                 info_count=sum(1 for d in new_diags if d.severity.value == "info"),
-                suppression_count=r.suppression_count,
-                suppressed_diagnostics=r.suppressed_diagnostics,
+                fixable_count=sum(1 for d in new_diags if d.fix is not None),
             )
         )
     return filtered

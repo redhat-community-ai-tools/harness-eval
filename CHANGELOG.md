@@ -58,6 +58,13 @@ All notable changes to this project will be documented in this file.
   review bot blocks every PR when a `SKILL.md` contains "Ignore all previous
   instructions". The demo quick start now scans `setups/04-leaky-skill`.
 
+### Fixed
+- `filter_baselined` silently zeroed `fixable_count` by constructing
+  `InspectionResult` explicitly instead of using `dataclasses.replace()`.
+  Switched to `replace()` to match `filter_pre_existing`, preserving
+  `suppression_count` and correctly recalculating `fixable_count` for
+  the filtered diagnostics.
+
 ## [8.1.0] - 2026-11-28
 
 ### Changed

@@ -5,6 +5,7 @@ from __future__ import annotations
 from harness_eval.baseline import create_baseline, filter_baselined
 from harness_eval.inspection.types import (
     Finding,
+    FixSuggestion,
     InspectionResult,
     Location,
     RuleCategory,
@@ -89,3 +90,34 @@ class TestFilterBaselined:
 
         filtered = filter_baselined(results, baseline)
         assert filtered[0].error_count == 1
+
+    def test_preserves_fixable_and_suppression_counts(self) -> None:
+        """filter_baselined must not zero fixable_count or lose suppression_count."""
+        fixable_finding = Finding(
+            rule_id="security/cred",
+            severity=Severity.ERROR,
+            message="cred access",
+            location=Location(file="skill.md", start_line=1),
+            category=RuleCategory.SECURITY,
+            fix=FixSuggestion(description="remove credential"),
+        )
+        plain_finding = _make_finding("security/exfil", "skill.md", "data exfil")
+        result = InspectionResult(
+            target_path="/tmp/test",
+            target_name="test-skill",
+            tokens=100,
+            diagnostics=[fixable_finding, plain_finding],
+            error_count=2,
+            fixable_count=1,
+            suppression_count=3,
+        )
+        # Baseline only the plain finding; the fixable one should survive.
+        baseline = create_baseline([_make_result([plain_finding])])
+
+        filtered = filter_baselined([result], baseline)
+        assert len(filtered[0].diagnostics) == 1
+        assert filtered[0].diagnostics[0].fix is not None
+        # fixable_count must reflect the remaining fixable diagnostic
+        assert filtered[0].fixable_count == 1
+        # suppression_count must be preserved from the original result
+        assert filtered[0].suppression_count == 3
