@@ -87,6 +87,12 @@ The most common CI failure is forgetting `ruff format`. `mypy` runs in strict mo
 - Prefer `pathlib` (`Path`, `PurePath`) over `os.path` for path operations
   (suffix, stem, parent, joining). The `os.path` module should only appear
   in legacy code or when pathlib lacks an equivalent.
+- In test assertions that check file paths, do not use `str.endswith()`
+  or string comparison with hardcoded `/` separators — these fail on
+  Windows, where CI also runs the tests. Compare `Path(p).parts[-N:]` or
+  `Path(p).as_posix()` instead. See
+  `tests/inspection/rules/claude_md/test_references_nonexistent_command.py`
+  for the pattern.
 - Rules that resolve file paths from user content must use `safe_join()` from `utils.paths` to prevent path traversal; never join untrusted paths with raw `/` or `Path()`
 - CLI commands that support `--format json` or `--format sarif` must not print free-form text to stdout in those modes. All user-facing messages (hints, summaries, progress) go to stderr or are gated behind `fmt == "terminal"`. Structured output formats must be a single valid JSON or SARIF document parseable by `json.load()`. When adding CLI output, verify structured formats remain parseable (see `TestLintJsonOutputParseable` for the pattern).
 - Security detection rules in `src/harness_eval/inspection/rules/security/` intentionally contain attack signatures (suspicious paths, bidi characters, URL calls, shell patterns) as part of their detection logic. When writing or modifying these rules, add inline `# nosec BXXX` annotations (with a brief comment) on any line bandit would flag. Use the specific rule ID (e.g., `B108`, `B310`, `B603`) rather than a bare `# nosec`. Run `bandit -r src/` locally to verify no unannotated findings remain.
