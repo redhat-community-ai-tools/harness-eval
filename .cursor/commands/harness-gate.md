@@ -16,6 +16,7 @@ Useful flags:
 - `--include-provisional` — also run provisional-tier rules.
 - `--format json` or `--format sarif` — machine-readable output.
 - `--baseline <file>` — suppress findings recorded in a baseline.
+- `--since <ref>` — report only findings added since a git ref (e.g. `origin/main`).
 
 If `uvx` is not available, fall back to `pip install harness-eval` and use `harness-eval` directly.
 
