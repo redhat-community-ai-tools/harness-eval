@@ -283,6 +283,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     components_with_findings = [r for r in report.results if r.diagnostics]
     clean_count = len(report.results) - len(components_with_findings)
 
+    from harness_eval.inspection.secret_verify import verification_tag
     from harness_eval.output.report import format_header
 
     click.echo(
@@ -325,8 +326,6 @@ def _format_terminal_security(report: _SecurityReport) -> None:
                 af = adj_by_msg.get(d.message)
                 message = d.message
                 if d.verification:
-                    from harness_eval.inspection.secret_verify import verification_tag
-
                     message = f"{message} {verification_tag(d.verification)}"
                 if af and af.is_false_positive:
                     click.echo(

@@ -174,6 +174,9 @@ class SecretVerifier:
             reason = e.reason if isinstance(e, urllib.error.URLError) else e
             if isinstance(reason, TimeoutError):
                 result = Verification(UNKNOWN, provider.name, "timeout")
+            elif isinstance(reason, str) and reason and secret not in reason:
+                # A plain-string reason ("Connection refused") says more than "str".
+                result = Verification(UNKNOWN, provider.name, f"network error: {reason[:120]}")
             else:
                 result = Verification(
                     UNKNOWN, provider.name, f"network error: {type(reason).__name__}"

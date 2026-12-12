@@ -24,6 +24,8 @@ from harness_eval.inspection.secret_verify import (
     UNKNOWN,
     VERIFIED,
     SecretVerifier,
+    Verification,
+    _combine,
     find_secrets,
     verification_tag,
 )
@@ -183,6 +185,10 @@ class TestStates:
         v = self._verify(urllib.error.URLError(OSError("Name or service not known")))
         assert v.state == UNKNOWN
         assert v.reason.startswith("network error")
+
+    def test_string_network_error_keeps_its_text(self) -> None:
+        v = self._verify(urllib.error.URLError("Connection refused"))
+        assert (v.state, v.reason) == (UNKNOWN, "network error: Connection refused")
 
     def test_check_limit_leaves_the_rest_unknown(self) -> None:
         fake = FakeHttp(200)
@@ -383,3 +389,19 @@ def test_tag_wording() -> None:
     assert verification_tag({"state": "verified", "provider": "github", "reason": "live key"}) == (
         "[verified: live github key]"
     )
+
+
+@pytest.mark.parametrize(
+    ("states", "expected"),
+    [
+        ([REJECTED, VERIFIED], VERIFIED),
+        ([UNKNOWN, VERIFIED], VERIFIED),
+        ([REJECTED, UNKNOWN], UNKNOWN),
+        ([REJECTED, REJECTED], REJECTED),
+        ([UNKNOWN], UNKNOWN),
+    ],
+)
+def test_combine_prefers_live_then_unknown(states: list[str], expected: str) -> None:
+    """A finding with several secrets is live if any is, rejected only if all are."""
+    combined = _combine([Verification(s, "github", "r") for s in states])
+    assert combined.state == expected
