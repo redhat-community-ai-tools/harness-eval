@@ -35,6 +35,24 @@ class TestPermissionContradiction:
         assert not deny_covers_allow("Bash(rm:*)", "Bash(git:*)")
         assert not deny_covers_allow("Edit", "Bash(git:*)")
 
+    def test_command_prefix_needs_a_word_boundary(self) -> None:
+        """`Bash(rm:*)` is `rm` followed by a space: it does not cover `rmdir`."""
+        assert not deny_covers_allow("Bash(rm:*)", "Bash(rmdir:*)")
+        assert not deny_covers_allow("Bash(git:*)", "Bash(gitk)")
+        assert not deny_covers_allow("Bash(ls:*)", "Bash(lsof -i)")
+        assert not deny_covers_allow("Bash(ls *)", "Bash(lsof -i)")
+        # The command alone and with arguments is covered.
+        assert deny_covers_allow("Bash(rm *)", "Bash(rm)")
+        assert deny_covers_allow("Bash(rm:*)", "Bash(rm -rf build)")
+        # A wildcard with no space is a plain prefix.
+        assert deny_covers_allow("Bash(ls*)", "Bash(lsof -i)")
+
+    def test_similarly_named_command_is_not_a_contradiction(self, tmp_path: Path) -> None:
+        p = _settings(
+            tmp_path, {"permissions": {"allow": ["Bash(rmdir:*)"], "deny": ["Bash(rm:*)"]}}
+        )
+        assert _hooks_diags(p, self.RULE) == []
+
     def test_flags_exact_overlap(self, tmp_path: Path) -> None:
         p = _settings(tmp_path, {"permissions": {"allow": ["Bash(rm:*)"], "deny": ["Bash(rm:*)"]}})
         d = _hooks_diags(p, self.RULE)
@@ -124,3 +142,29 @@ class TestMcpCrossAssistantDivergence:
         p = self._project(tmp_path, {"a": {"command": "x"}}, {"b": {"command": "y"}})
         r = lint_mcp_config(str(p), {self.RULE: "warning"})
         assert [x for x in r.diagnostics if x.rule_id == self.RULE] == []
+
+
+class TestSettingsFileThatIsNotAnObject:
+    """Valid JSON whose top level is not an object must not crash the scan."""
+
+    def test_top_level_list_is_a_parse_error_not_a_traceback(self, tmp_path: Path) -> None:
+        from harness_eval.inspection.parsers import parse_hooks
+
+        p = tmp_path / "settings.json"
+        p.write_text("[]", encoding="utf-8")
+        parsed = parse_hooks(str(p))
+        assert parsed.hooks == []
+        assert parsed.parse_errors and "not a JSON object" in parsed.parse_errors[0]
+
+    def test_scan_of_a_setup_with_such_a_file_completes(self, tmp_path: Path) -> None:
+        from click.testing import CliRunner
+
+        from harness_eval.cli import cli
+
+        claude = tmp_path / ".claude"
+        claude.mkdir()
+        (claude / "settings.json").write_text('["not", "an", "object"]', encoding="utf-8")
+        for command in ("harness-lint", "harness-security", "harness-autonomy", "harness-gate"):
+            result = CliRunner().invoke(cli, [command, str(tmp_path)])
+            assert result.exception is None or isinstance(result.exception, SystemExit), command
+            assert "Traceback" not in result.output, command

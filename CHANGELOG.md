@@ -151,6 +151,13 @@ All notable changes to this project will be documented in this file.
   files. On Windows these used the locale code page, so `--output` with a
   terminal report crashed and non-ASCII content was misread. git's error
   output from a failed clone is decoded the same way.
+- `hooks/permission-contradiction` no longer reports a deny entry as covering
+  a similarly named command: `Bash(rm:*)` is `rm` followed by a space, so it
+  does not cover `Bash(rmdir:*)` (nor `Bash(git:*)` the entry `Bash(gitk)`).
+  It now also sees that `Bash(rm *)` covers `Bash(rm)`.
+- A `settings.json` whose top level is valid JSON but not an object (for
+  example a list) is reported as a parse error instead of ending the scan
+  with a traceback.
 
 ## [8.1.0] - 2026-11-28
 
