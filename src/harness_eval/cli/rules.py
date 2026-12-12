@@ -84,7 +84,7 @@ def list_rules(
 
         output = []
         for r in rules:
-            entry: dict = {
+            entry: dict[str, object] = {
                 "id": r.meta.id,
                 "severity": r.meta.default_severity.value,
                 "target": r.meta.target_label,

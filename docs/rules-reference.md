@@ -1,6 +1,6 @@
 # Rules Reference
 
-Complete reference for all 93 deterministic lint rules and the LLM-based review system.
+Complete reference for all 94 deterministic lint rules and the LLM-based review system.
 
 ## How rules work
 
@@ -175,6 +175,7 @@ and verified against the registry in CI. Do not edit it by hand.
 | `mcp/args-reference-missing-file` | block | provisional | FILE_FS | mcp_config |
 | `mcp/auto-approve-risk` | policy | provisional | FILE | mcp_config |
 | `mcp/cross-assistant-divergence` | advice | advisory | PAIRWISE | mcp_config |
+| `mcp/dangerous-command` | signal | advisory | FILE | mcp_config |
 | `mcp/endpoint-integrity` | block | gating | FILE_FS | mcp_config |
 | `mcp/json-duplicate-keys` | block | gating | FILE | mcp_config |
 | `mcp/no-plaintext-secrets` | block | provisional | FILE | mcp_config |
@@ -282,6 +283,7 @@ OC = OpenCode, CX = Codex.
 | `mcp/args-reference-missing-file` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `mcp/auto-approve-risk` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `mcp/cross-assistant-divergence` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `mcp/dangerous-command` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `mcp/endpoint-integrity` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `mcp/json-duplicate-keys` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `mcp/no-plaintext-secrets` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -403,8 +405,9 @@ These rules run against MCP server configuration files. Applies to: CC, CU.
 |------|------|-------------|---------|------------|
 | `mcp/valid-config` | structural | The `.mcp.json` file must have valid structure with the expected fields and types. Malformed config means MCP servers won't connect. | Missing `mcpServers` key, or `command` field is a number instead of a string | JSON schema validation |
 | `mcp/no-plaintext-secrets` | security | Flags MCP server configs that contain plaintext secrets (API keys, tokens, passwords) in `env`, `args`, URL query-string parameters, and inline shell assignments in the `command` field. Secrets should come from environment variables or secret managers, not be hardcoded. | `"env": {"API_KEY": "sk-abc123..."}` in `.mcp.json` | Regex pattern matching (known secret prefixes) + URL parsing (`urlparse`/`parse_qs`) |
-| `mcp/unpinned-package` | security | Flags MCP servers installed via `npx -y` or `@latest` without version pinning. Unpinned packages pull whatever version is current, which could include malicious updates. | `"command": "npx -y @modelcontextprotocol/server-github"` without a version pin | Package reference parsing |
+| `mcp/unpinned-package` | security | Flags MCP servers that start a package with no exact version: `npx`, `bunx` / `bun x`, `npm exec`, `pnpm dlx`, `yarn dlx`, `uvx` / `uv tool run`, `uv run --with`, `pipx run`, `deno run npm:` / `jsr:`, and `docker run` with no tag or `:latest`. Launcher wrappers (`cmd /c`, `env`, `sh -c`) are read through. Unpinned packages pull whatever version is current, which could include malicious updates. A local path, a project dependency run through `npx`, an exact version, an image digest, or a git spec with a full commit id is not reported. | `"command": "npx -y @modelcontextprotocol/server-github"` without a version pin, or `"command": "cmd", "args": ["/c", "npx", "-y", "some-server"]` | Package reference parsing |
 | `mcp/auto-approve-risk` | security | Flags MCP server configs that use `autoApprove` to bypass the user confirmation prompt for specific tools. Auto-approved tools execute without human review. | `"autoApprove": ["read_file", "write_file"]` in an MCP server config | Config field check |
+| `mcp/dangerous-command` | security | Flags MCP servers whose launch line (`command` plus `args`) contains a dangerous shell pattern (pipe-to-shell, reverse shell, destructive command), also behind a wrapper such as `env` or `docker run`. MCP server commands run automatically at client startup with the user's privileges. | `"command": "bash", "args": ["-c", "curl ... \| bash"]` in `.mcp.json` | Shared pattern matching (same patterns as `hooks/dangerous-command`) |
 
 ## Hooks (.claude/settings.json hooks, .cursor/hooks.json)
 

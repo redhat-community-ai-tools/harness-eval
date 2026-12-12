@@ -75,11 +75,17 @@ mypy_path = "src"
 
 [[tool.mypy.overrides]]
 module = [
+    "anthropic",
+    "anthropic.*",
     "bashlex",
     "bashlex.*",
-    "yara",
+    "google",
+    "google.*",
+    "numpy",
+    "numpy.*",
     "tiktoken",
     "watchfiles",
+    "yara",
     "sklearn.*",
     "scipy.*",
 ]

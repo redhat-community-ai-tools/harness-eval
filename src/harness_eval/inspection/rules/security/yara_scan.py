@@ -109,7 +109,7 @@ class YaraScan:
             return
 
         try:
-            import yara  # type: ignore[import-not-found]
+            import yara
         except ImportError:
             context.report(
                 ReportDescriptor(

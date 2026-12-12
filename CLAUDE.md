@@ -13,9 +13,24 @@ AI agent setup evaluation tool. See [`README.md`](README.md) for usage, features
 - See [`CONTRIBUTING.md`](CONTRIBUTING.md) for adding rules, plans, and PRs
 - See [`CHANGELOG.md`](CHANGELOG.md) for release history
 
+## Test matrix
+
+CI runs tests twice: `core` (`uv sync --extra dev`, no tiktoken) and
+`full` (`uv sync --all-extras`, includes tiktoken). `count_tokens()`
+returns `len(text) // 4` without tiktoken and actual BPE counts with
+it — for simple English text, BPE typically returns fewer tokens than
+chars/4. When writing tests with token-count assertions, use
+multipliers that exceed thresholds under both tokenizers (2–3x margin
+recommended).
+
 ## Changelog
 
-Every PR that adds a feature, fixes a bug, or changes behavior must include a CHANGELOG.md entry under `[Unreleased]`. Add it in the appropriate subsection (Added, Changed, Fixed, Removed). One line per change. Soft-wrap long entries at ~80 characters with a 2-space continuation indent to match the existing style.
+Every PR that adds a feature, fixes a bug, or changes behavior must include
+a CHANGELOG.md entry under `[Unreleased]`. Changes to CLAUDE.md conventions,
+CI configuration, or other non-user-facing documentation do not need a
+CHANGELOG entry. Add it in the appropriate subsection (Added, Changed, Fixed,
+Removed). One line per change. Soft-wrap long entries at ~80 characters with
+a 2-space continuation indent to match the existing style.
 
 To reduce merge conflicts when multiple PRs are open, append new entries at the end of the appropriate subsection (just before the next `###` header or the next `## [version]` heading), not at the top.
 
@@ -43,7 +58,7 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
   - `config/` - severity presets (recommended/strict) and the effect-derived rule sets each command runs
   - `core/` - setup discovery, fingerprinting, component types; `remote.py` fetches URL and zip targets safely
     - `discoverers/` - per-tool discoverer classes (`ToolDiscoverer` ABC); add new assistants here
-  - `inspection/` - static analysis: parsers, lint engine, 93 rules, suppression, auto-fix
+  - `inspection/` - static analysis: parsers, lint engine, 94 rules, suppression, auto-fix
     - `rules/security/_shared.py` - shared scanning logic used by security rules across component types
     - `harness_formats/` - per-format mappers (one per `source_tool`) into the normalized pipeline-harness model consumed by `rules/harness/`
   - `rubric/` - LLM-based issue detection; prompts in `rubric/prompts/`

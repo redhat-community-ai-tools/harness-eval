@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 from harness_eval.inspection.types import Finding, InspectionResult, Severity, finding_data_field
 from harness_eval.output.metadata import EvalMetadata
@@ -18,18 +19,18 @@ _SEVERITY_MAP = {
 }
 
 
-def _build_rule_descriptors(findings: list[Finding]) -> list[dict]:
+def _build_rule_descriptors(findings: list[Finding]) -> list[dict[str, Any]]:
     from harness_eval.inspection.registry import get_rule
 
-    seen: dict[str, dict] = {}
+    seen: dict[str, dict[str, Any]] = {}
     for f in findings:
         if f.rule_id in seen:
             continue
-        props: dict = {"tags": [f.category.value]}
+        props: dict[str, Any] = {"tags": [f.category.value]}
         rule = get_rule(f.rule_id)
         if rule and rule.meta.frameworks:
             props["frameworks"] = rule.meta.frameworks
-        descriptor: dict = {
+        descriptor: dict[str, Any] = {
             "id": f.rule_id,
             "shortDescription": {"text": f.rule_id},
             "properties": props,
@@ -45,8 +46,8 @@ def _relativize_to_root(file_path: str, scan_root: str) -> str:
         return file_path
 
 
-def _build_result(finding: Finding, rule_index: dict[str, int], scan_root: str) -> dict:
-    result: dict = {
+def _build_result(finding: Finding, rule_index: dict[str, int], scan_root: str) -> dict[str, Any]:
+    result: dict[str, Any] = {
         "ruleId": finding.rule_id,
         "ruleIndex": rule_index.get(finding.rule_id, 0),
         "level": _SEVERITY_MAP.get(finding.severity, "note"),
@@ -90,7 +91,7 @@ def format_sarif(
     metadata: EvalMetadata | None = None,
     scan_root: str | None = None,
     show_suppressed: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     root = str(Path(scan_root).resolve()) if scan_root else os.getcwd()
     all_findings = [d for r in inspection_results for d in r.diagnostics]
 
@@ -103,7 +104,7 @@ def format_sarif(
     if not root_uri.endswith("/"):
         root_uri += "/"
 
-    run: dict = {
+    run: dict[str, Any] = {
         "tool": {
             "driver": {
                 "name": "harness-eval",

@@ -9,6 +9,7 @@ from harness_eval.inspection.rules.quality._patterns import (
 )
 from harness_eval.inspection.types import (
     Location,
+    ParsedSkill,
     ReportDescriptor,
     RuleCategory,
     RuleContext,
@@ -190,7 +191,7 @@ class RedundantGuidance:
     def _check_tooling(
         self,
         context: RuleContext,
-        skill,  # noqa: ANN001
+        skill: ParsedSkill,
         line: str,
         line_idx: int,
         present_configs: set[str],

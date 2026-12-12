@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from harness_eval.inspection.types import Finding, InspectionResult
 
@@ -28,6 +29,11 @@ def finding_key(finding: Finding, scan_root: Path | str) -> tuple[str, str, str]
         rel = file
     message = finding.message.replace(str(root), "<root>").replace(str(scan_root), "<root>")
     return (finding.rule_id, rel, hashlib.sha256(message.encode()).hexdigest()[:16])
+
+
+def _fixable(findings: list[Finding]) -> int:
+    """Auto-fixable findings among *findings*, not counting suppressed ones."""
+    return sum(1 for d in findings if d.fix is not None and not d.suppressed)
 
 
 def filter_pre_existing(
@@ -55,13 +61,13 @@ def filter_pre_existing(
                 error_count=sum(1 for d in kept if d.severity.value == "error"),
                 warning_count=sum(1 for d in kept if d.severity.value == "warning"),
                 info_count=sum(1 for d in kept if d.severity.value == "info"),
-                fixable_count=sum(1 for d in kept if d.fix is not None),
+                fixable_count=_fixable(kept),
             )
         )
     return filtered, dropped
 
 
-def create_baseline(results: list[InspectionResult]) -> dict:
+def create_baseline(results: list[InspectionResult]) -> dict[str, Any]:
     """Build a baseline dict from current inspection results."""
     findings = []
     for r in results:
@@ -78,7 +84,7 @@ def create_baseline(results: list[InspectionResult]) -> dict:
 
 def filter_baselined(
     results: list[InspectionResult],
-    baseline: dict,
+    baseline: dict[str, Any],
 ) -> list[InspectionResult]:
     """Remove findings that match the baseline, returning only new ones."""
     baseline_set = {
@@ -97,18 +103,13 @@ def filter_baselined(
             not in baseline_set
         ]
         filtered.append(
-            InspectionResult(
-                target_path=r.target_path,
-                target_name=r.target_name,
-                tokens=r.tokens,
-                target_type=r.target_type,
+            replace(
+                r,
                 diagnostics=new_diags,
-                rules_run=r.rules_run,
                 error_count=sum(1 for d in new_diags if d.severity.value == "error"),
                 warning_count=sum(1 for d in new_diags if d.severity.value == "warning"),
                 info_count=sum(1 for d in new_diags if d.severity.value == "info"),
-                suppression_count=r.suppression_count,
-                suppressed_diagnostics=r.suppressed_diagnostics,
+                fixable_count=_fixable(new_diags),
             )
         )
     return filtered

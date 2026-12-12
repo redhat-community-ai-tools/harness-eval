@@ -41,6 +41,11 @@ def key_hint(provider: str) -> str:
 
 
 class LLMClient(Protocol):
+    model: str
+    calls_total: int
+    calls_succeeded: int
+    provider_name: str
+
     def generate(self, system: str, prompt: str) -> str: ...
 
 
@@ -121,7 +126,7 @@ class AnthropicClient:
             messages=[{"role": "user", "content": prompt}],
         )
         self.calls_succeeded += 1
-        return response.content[0].text
+        return str(response.content[0].text)
 
 
 class OpenAICompatibleClient:

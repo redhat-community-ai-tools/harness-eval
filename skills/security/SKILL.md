@@ -1,6 +1,6 @@
 ---
 name: security
-description: Security audit of the agent setup. Every policy and heuristic (signal) rule plus the security-category block rules (prompt injection, credential access, exfiltration, obfuscation, taint tracking, permission grants, MCP secrets and endpoints, YARA, CVE lookup), then LLM semantic review. Heuristic findings are claims to read, not verdicts. Use when the user asks about security or needs a pre-deployment audit.
+description: Security audit of the agent setup. Policy and heuristic rules plus security block rules (prompt injection, credential access, exfiltration, obfuscation, taint tracking, permission grants, MCP secrets, YARA, CVE lookup), then LLM review. Opt-in --verify-secrets tests if a secret is live. Heuristic findings are claims, not verdicts. Use when the user asks about security or a pre-deployment audit.
 allowed-tools: Bash Read
 ---
 <!-- evaluator-ignore: content/allowed-tools-auto-approve -->
@@ -37,6 +37,12 @@ uvx --from harness-eval harness-eval harness-security <setup-path> --format json
 If `uvx` is not available, fall back to `pip install harness-eval` and use `harness-eval` directly.
 
 Read the JSON output. Note which checks were skipped and why.
+
+Only when the user asks whether a detected secret is still valid, add
+`--verify-secrets`. It is networked: each literal secret with a recognised
+format is sent once to the provider that issued it (GitHub, Anthropic,
+OpenAI) and nowhere else, and a live secret is raised to an error. Never add
+it on your own.
 
 ## Step 3: Read Flagged Components
 
