@@ -78,6 +78,10 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
     )
     from harness_eval.inspection.rules.cross.duplicate_skill_id import DuplicateSkillId
     from harness_eval.inspection.rules.cross.overpermissive_grants import OverpermissiveGrants
+    from harness_eval.inspection.rules.cross.script_not_executable import (
+        CrossScriptNotExecutable,
+    )
+    from harness_eval.inspection.rules.cross.script_untracked import CrossScriptUntracked
     from harness_eval.inspection.rules.frontmatter.allowed_tools_case import (
         FrontmatterAllowedToolsCase,
     )
@@ -100,6 +104,9 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
     )
     from harness_eval.inspection.rules.harness.referenced_file_exists import (
         HarnessReferencedFileExists,
+    )
+    from harness_eval.inspection.rules.hooks.additional_directories_outside_project import (
+        HooksAdditionalDirectoriesOutsideProject,
     )
 
     # Hooks rules
@@ -127,6 +134,9 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
     )
     from harness_eval.inspection.rules.hooks.permission_contradiction import (
         HooksPermissionContradiction,
+    )
+    from harness_eval.inspection.rules.hooks.permission_entry_unmatchable import (
+        HooksPermissionEntryUnmatchable,
     )
     from harness_eval.inspection.rules.hooks.permission_prompt_disabled import (
         HooksPermissionPromptDisabled,
@@ -289,6 +299,10 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
         HooksPermissionAskShadowed,
         ClaudeMdReferencesNonexistentCommand,
         FrontmatterUnknownKey,
+        HooksPermissionEntryUnmatchable,
+        CrossScriptUntracked,
+        CrossScriptNotExecutable,
+        HooksAdditionalDirectoriesOutsideProject,
     ]
     for rule_cls in builtin_rules:
         target.register(rule_cls())

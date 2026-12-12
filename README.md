@@ -3,14 +3,14 @@
 [![CI](https://github.com/redhat-community-ai-tools/harness-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/redhat-community-ai-tools/harness-eval/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/harness-eval)](https://pypi.org/project/harness-eval/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
-[![Rules](https://img.shields.io/badge/rules-97-blue)](https://github.com/redhat-community-ai-tools/harness-eval#rules)
+[![Rules](https://img.shields.io/badge/rules-101-blue)](https://github.com/redhat-community-ai-tools/harness-eval#rules)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 
 Deterministic checks for the configuration that AI coding agents run with:
 instruction files, skills, commands, hooks, MCP configs, agent definitions and
 pipeline harnesses. It auto-detects the tools a repository uses (Claude Code,
 Cursor, Copilot, Gemini CLI, Codex, OpenCode, Windsurf, Cline, fullsend),
-builds one component graph across them, and runs 97 deterministic rules
+builds one component graph across them, and runs 101 deterministic rules
 against it. No LLM, no network, same answer every run.
 
 ## Start here
@@ -99,6 +99,19 @@ Plus `harness-review` (LLM rubric review; Gemini, Anthropic or any
 OpenAI-compatible endpoint), `rules` (list and filter the catalog),
 `baseline`, `doctor` and `schema` (print the JSON Schema of a command's JSON
 output).
+
+**A CI check that fails only on facts.** `harness-gate` and `harness-autonomy`
+never run a heuristic or an advice rule, so a pattern match or a style opinion
+cannot block a merge. From the command line that is `harness-eval harness-gate .`
+(defects only) or `harness-eval harness-autonomy .` (defects plus trust
+decisions). In the GitHub Action, `mode: essential` runs those two steps and
+skips the security scan, the quality lint and the SARIF upload:
+
+```yaml
+- uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+  with:
+    mode: essential
+```
 
 ## Using it in an auto-merge policy (ADLC)
 
@@ -234,7 +247,7 @@ prompt never mentions. A per-file linter cannot see any of these.
 
 ## Rules
 
-97 deterministic rules across 13 categories. Three axes, all recorded on
+101 deterministic rules across 13 categories. Three axes, all recorded on
 the rule itself and all generated into the docs by
 `scripts/gen_rules_reference.py` (see [`docs/rule-taxonomy.md`](docs/rule-taxonomy.md)):
 
@@ -251,8 +264,8 @@ the rule itself and all generated into the docs by
 <!-- BEGIN GENERATED: effect-counts -->
 | Effect | Rules | Run by |
 |--------|-------|--------|
-| block | 36 | `harness-gate`, `harness-autonomy`, `harness-security` (security category) |
-| policy | 13 | `harness-autonomy` (REVIEW_REQUIRED), `harness-security` |
+| block | 39 | `harness-gate`, `harness-autonomy`, `harness-security` (security category) |
+| policy | 14 | `harness-autonomy` (REVIEW_REQUIRED), `harness-security` |
 | signal | 22 | `harness-security` |
 | advice | 26 | `harness-lint` |
 <!-- END GENERATED: effect-counts -->
@@ -261,15 +274,15 @@ the rule itself and all generated into the docs by
 | Tier | Rules |
 |------|-------|
 | gating | 22 |
-| provisional | 27 |
+| provisional | 31 |
 | advisory | 48 |
 <!-- END GENERATED: tier-counts -->
 
 <!-- BEGIN GENERATED: scope-counts -->
 | Scope | Rules |
 |-------|-------|
-| FILE | 69 |
-| FILE_FS | 13 |
+| FILE | 71 |
+| FILE_FS | 15 |
 | PAIRWISE | 9 |
 | SETUP | 6 |
 <!-- END GENERATED: scope-counts -->
@@ -337,7 +350,10 @@ techniques and OWASP / MITRE ATLAS mappings is in
 - **Nothing from the scanned tree executes.** Project YAML rules are
   declarative regexes, load only into `harness-lint --rules-from-target`, and
   carry effect `signal`, so they can never enter a gate. Python rule providers
-  come only from the installed `harness_eval.rules` entry point.
+  come only from the installed `harness_eval.rules` entry point. The two rules
+  that ask what git tracks (`cross/script-untracked`,
+  `cross/script-not-executable`) parse `.git/index` as a file; git itself runs
+  only when you pass `--since` or scan a URL.
 - **Bounded.** Scans read agent-setup files only, with limits (10 MB per file,
   250 MB total, 100,000 files, depth 50) adjustable per command.
 - **One inventory.** Discovery, fingerprinting and watch mode share the same

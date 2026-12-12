@@ -267,6 +267,23 @@ def _make_links(root: Path, links: list[tuple[Path, str, str]]) -> None:
                 changed = True
 
 
+def _write_index(root: Path, entries: list[_Entry]) -> None:
+    """Record the modes git had for the exported files, as a ``.git/index``.
+
+    The export writes file contents only. Rules that read the index (is a
+    script tracked, is it executable) would otherwise see no checkout in the
+    copy and report nothing there, and every finding of theirs on the target
+    would count as new."""
+    from harness_eval.utils.git_index import build_index
+
+    git_dir = root / ".git"
+    try:
+        git_dir.mkdir(exist_ok=True)
+        (git_dir / "index").write_bytes(build_index({e.path: int(e.mode, 8) for e in entries}))
+    except (OSError, ValueError):
+        return
+
+
 @contextmanager
 def tree_at_ref(
     target: Path,
@@ -305,6 +322,7 @@ def tree_at_ref(
         )
         if target.is_dir():
             target_root.mkdir(parents=True, exist_ok=True)
+        _write_index(root, entries)
         yield RefTree(ref=ref, revision=sha, path=target_root)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

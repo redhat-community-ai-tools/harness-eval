@@ -22,7 +22,7 @@ harness-eval harness-autonomy . --policy policy.yaml --format json   # with a tr
 harness-eval harness-autonomy . --show-suppressed   # let findings hidden by evaluator-ignore comments decide the verdict
 harness-eval harness-autonomy . --since origin/main # only findings added since a git ref decide the verdict
 harness-eval harness-lint .                         # quality lint: advice rules + system analysis
-harness-eval harness-lint . --all                   # every one of the 97 rules
+harness-eval harness-lint . --all                   # every one of the 101 rules
 harness-eval harness-lint . --rules-from-target     # also load YAML from <path>/.harness-eval/rules
 harness-eval harness-lint . --watch                 # re-run automatically on file changes
 harness-eval harness-lint . --fail-on-error         # exit code 1 on errors (CI gate)
@@ -51,7 +51,7 @@ harness-eval harness-security https://github.com/owner/repo                    #
 harness-eval harness-security https://github.com/owner/repo --subdir skills/pdf  # one directory inside it
 harness-eval harness-security my-skill.zip                                     # a local zip
 harness-eval harness-lint https://example.com/downloads/my-skill.zip           # a zip download
-harness-eval rules                          # list all 97 rules
+harness-eval rules                          # list all 101 rules
 harness-eval rules --effect block           # list the decidable-defect rules
 harness-eval rules --category security      # list security rules only
 harness-eval rules --target hooks           # list rules that apply to hooks
@@ -155,18 +155,40 @@ No API key needed. No LLM calls. Fully deterministic. Posts a summary comment on
       - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
         with:
           path: "."              # directories to scan, one per line (default: repo root)
+          mode: "full"           # "essential": only harness-autonomy and harness-gate run (see below)
           autonomy: "true"       # harness-autonomy: block + policy rules; fails on FAIL and REVIEW_REQUIRED
           autonomy-policy: ""    # path of a trusted policy file for harness-autonomy
           autonomy-changed-only: "true"  # on PRs, judge only what the change introduced
           autonomy-allow-review: "false" # "true": REVIEW_REQUIRED passes the step (a human gates it elsewhere)
           preset: "recommended"  # severity preset for lint: recommended or strict
           security-gate: "true"  # run security checks
-          lint-gate: "true"      # run the quality lint (advice rules; lint-all: "true" for all 97)
+          lint-gate: "true"      # run the quality lint (advice rules; lint-all: "true" for all 101)
           lint-fail-on: "error"  # "error" (default) or "warning" (strict)
           sarif: "true"          # inline PR annotations via Code Scanning
           comment: "true"        # post summary comment on PRs
           version: ""            # pin a specific version (default: latest)
 ```
+
+### Only the checks that decide from facts
+
+`mode: essential` runs `harness-autonomy` and `harness-gate` and skips the
+security scan, the quality lint and the SARIF upload, whatever their own
+switches say. Those two commands select only `block` and `policy` rules, so no
+heuristic match and no advice finding can fail the job or annotate the pull
+request. Use it when the check is a required status and you want it to fail
+only on a defect (a hook that runs a missing script, a `deny` entry that
+matches nothing) or on a trust decision nobody has accepted yet.
+
+```yaml
+      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+        with:
+          mode: essential
+          autonomy-allow-review: "true"   # optional: let REVIEW_REQUIRED pass, fail on defects only
+```
+
+With `autonomy: "false"` as well, only `harness-gate` runs: the 19 corpus-validated
+`block` rules. The summary comment is still posted; it shows the skipped
+steps as skipped.
 
 ### Multiple directories
 

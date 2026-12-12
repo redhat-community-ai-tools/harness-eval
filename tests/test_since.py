@@ -405,3 +405,68 @@ def test_tree_at_ref_errors(tmp_path: Path) -> None:
         tree_at_ref(plain, "HEAD").__enter__()
     with pytest.raises(SinceRefError, match="invalid git ref"):
         tree_at_ref(plain, "-v").__enter__()
+
+
+# --- rules that read the git index ---------------------------------------------------
+
+
+def _hook_settings(root: Path, *commands: str) -> None:
+    (root / ".claude").mkdir(parents=True, exist_ok=True)
+    hooks = [{"type": "command", "command": c} for c in commands]
+    (root / ".claude" / "settings.json").write_text(
+        json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": hooks}]}}),
+        encoding="utf-8",
+    )
+
+
+def _hook_script(root: Path, name: str) -> None:
+    path = root / ".claude" / "hooks" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
+
+
+def test_tree_at_ref_records_the_modes_git_had(tmp_path: Path) -> None:
+    from harness_eval.utils.git_index import MODE_EXECUTABLE, MODE_FILE, load_view
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(root, "init", "-q")
+    _hook_script(root, "plain.sh")
+    _hook_script(root, "exec.sh")
+    _git(root, "add", "-A")
+    _git(root, "update-index", "--chmod=+x", ".claude/hooks/exec.sh")
+    _git(root, "update-index", "--chmod=-x", ".claude/hooks/plain.sh")
+    _git(root, "commit", "-q", "-m", "base")
+    with tree_at_ref(root, "HEAD") as tree:
+        view = load_view(tree.path)
+        assert view is not None
+        assert view.mode_of(tree.path / ".claude" / "hooks" / "exec.sh") == MODE_EXECUTABLE
+        assert view.mode_of(tree.path / ".claude" / "hooks" / "plain.sh") == MODE_FILE
+
+
+def test_autonomy_since_knows_a_non_executable_script_was_already_there(tmp_path: Path) -> None:
+    """The exported base has no checkout of its own; without the recorded modes
+    every finding of an index-reading rule would count as introduced."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(root, "init", "-q")
+    _hook_settings(root, "./.claude/hooks/old.sh")
+    _hook_script(root, "old.sh")
+    _git(root, "add", "-A")
+    _git(root, "update-index", "--chmod=-x", ".claude/hooks/old.sh")
+    _git(root, "commit", "-q", "-m", "base")
+
+    _hook_settings(root, "./.claude/hooks/old.sh", "./.claude/hooks/new.sh")
+    _hook_script(root, "new.sh")
+    _git(root, "add", "-A")
+    _git(root, "update-index", "--chmod=-x", ".claude/hooks/new.sh")
+
+    result = CliRunner().invoke(
+        cli, ["harness-autonomy", str(root), "--since", "HEAD", "--format", "json"]
+    )
+    data = json.loads(result.stdout)
+    rule = "cross/script-not-executable"
+    introduced = [f["data"]["path"] for f in data["blocking"] if f["rule"] == rule]
+    earlier = [f["data"]["path"] for f in data["pre_existing"] if f["rule"] == rule]
+    assert introduced == ["./.claude/hooks/new.sh"]
+    assert earlier == ["./.claude/hooks/old.sh"]

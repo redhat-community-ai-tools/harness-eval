@@ -4,6 +4,40 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- GitHub Action input `mode: essential` runs only `harness-autonomy` and
+  `harness-gate` and skips the security scan, the quality lint and the SARIF
+  upload, so no heuristic or advice finding can fail the job or annotate the
+  pull request. The default, `full`, is unchanged.
+- `hooks/permission-entry-unmatchable` (block, provisional): a
+  `permissions.deny`, `ask` or `allow` entry in `.claude/settings.json` that
+  can match no tool call, because a known tool name is written in the wrong
+  letter case (`bash(rm:*)`) or the entry opens a parenthesis and does not end
+  with one. A `deny` entry like that blocks nothing. Unknown names in every
+  letter case and `mcp__` entries are left alone.
+- `cross/script-untracked` (block, provisional): a script that a committed
+  hooks file or MCP configuration runs is on disk but not tracked by git, so
+  a clone gets the configuration without the script. Silent outside a
+  checkout, when the configuration file is not tracked yet, and for a script
+  the command tests for first.
+- `cross/script-not-executable` (block, provisional): a script that a hook
+  command or MCP server executes by its path is recorded by git without the
+  executable bit, or its interpreter line ends in a carriage return. Scripts
+  handed to an interpreter (`bash x.sh`) are not affected.
+- `hooks/additional-directories-outside-project` (policy, provisional): a
+  `permissions.additionalDirectories` entry in project settings that is an
+  absolute path, a home-directory path, or climbs out of the project.
+- The two git rules read `.git/index` with a parser of their own; git is not
+  run. With `--since`, the exported base revision records the modes git had,
+  so their findings are told apart as pre-existing or introduced.
+
+### Fixed
+- `hooks/script-boundary` reported the documented hook form
+  `"$CLAUDE_PROJECT_DIR"/.claude/hooks/x.sh` (and `${CLAUDE_PROJECT_DIR}/...`)
+  as an absolute path outside the project. A path below a project variable is
+  now checked relative to the project, and one below another variable
+  (`"$HOME"/...`) is left alone.
+
 ## [8.2.0] - 2026-12-12
 
 ### Added

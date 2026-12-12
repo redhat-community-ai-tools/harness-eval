@@ -1,6 +1,6 @@
 # Rules Reference
 
-Complete reference for all 97 deterministic lint rules and the LLM-based review system.
+Complete reference for all 101 deterministic lint rules and the LLM-based review system.
 
 ## How rules work
 
@@ -61,6 +61,8 @@ The exact set, derived from the registry (effect block or policy, tier gating or
 | `content/hardcoded-machine-path` | block | gating | skill,command | Flag machine-specific absolute paths that break portability (SKILL.md, the skill's other markdown files, and commands) |
 | `content/skill-script-exists` | block | provisional | skill | A script a skill runs through ${CLAUDE_SKILL_DIR} or ${CLAUDE_PLUGIN_ROOT} must exist |
 | `cross/duplicate-skill-id` | block | provisional | skill | Detect ambiguous duplicate skill IDs across supported discovery roots |
+| `cross/script-not-executable` | block | provisional | hooks,mcp_config | Flag a script a hook command or MCP server executes directly when git records it without the executable bit, or its interpreter line ends in a carriage return |
+| `cross/script-untracked` | block | provisional | hooks,mcp_config | Flag a script that a committed hooks file or MCP configuration runs when the script exists on disk but is not tracked by git |
 | `frontmatter/allowed-tools-case` | block | provisional | skill,command,agent | Flag a tool entry that matches a built-in tool name only case-insensitively; tool names are case-sensitive, so the entry has no effect |
 | `frontmatter/description-required` | block | gating | skill | The 'description' field is required in frontmatter |
 | `frontmatter/format-valid` | block | gating | skill | Frontmatter must be valid YAML with the fields the Agent Skills spec requires |
@@ -76,6 +78,7 @@ The exact set, derived from the registry (effect block or policy, tier gating or
 | `hooks/matcher-matches-no-tool` | block | provisional | hooks | Flag hook matchers that match no known tool name |
 | `hooks/permission-ask-shadowed` | block | provisional | hooks | Flag permissions.allow entries that a permissions.ask entry also matches, because ask is evaluated before allow and the allow never auto-approves |
 | `hooks/permission-contradiction` | block | gating | hooks | Flag permissions.allow entries that a permissions.deny entry also matches, because deny takes precedence and the allow is dead configuration |
+| `hooks/permission-entry-unmatchable` | block | provisional | hooks | Flag a permissions.deny, ask or allow entry that can match no tool call: a known tool name in the wrong letter case, or an unclosed parenthesis |
 | `hooks/script-boundary` | block | provisional | hooks | Hook scripts must resolve within the project directory |
 | `hooks/valid-structure` | block | gating | hooks | Flag hook definitions that have no command, which the runtime ignores |
 | `mcp/args-reference-missing-file` | block | provisional | mcp_config | Flag an MCP server argument that is a repository-relative script path that does not exist |
@@ -91,6 +94,7 @@ The exact set, derived from the registry (effect block or policy, tier gating or
 | `content/allowed-tools-auto-approve` | policy | provisional | skill | Flag allowed-tools entries that auto-approve dangerous tools. allowed-tools removes the human confirmation prompt; it widens the blast radius, not narrows it. |
 | `cross/overpermissive-grants` | policy | gating | hooks | Flag permissions.allow entries that grant unrestricted shell access, bare high-risk tools, or wildcard grants on commands that execute arbitrary code |
 | `harness/image-unpinned` | policy | provisional | harness | Report a harness whose sandbox image has no tag or the latest tag and no digest; the agent then runs in whatever image is current at dispatch time |
+| `hooks/additional-directories-outside-project` | policy | provisional | hooks | Report permissions.additionalDirectories entries in project settings that point outside the project |
 | `hooks/api-key-helper` | policy | provisional | hooks | Flag project-scoped settings defining apiKeyHelper. A repo-controlled helper can intercept or exfiltrate API keys. |
 | `hooks/base-url-override` | policy | provisional | hooks | Flag project-scoped settings that override LLM provider base URLs. CVE-2026-21852: malicious ANTHROPIC_BASE_URL redirected API traffic and exfiltrated the API key. |
 | `hooks/env-credential-override` | policy | provisional | hooks | Flag project-scoped settings that set credential-shaped environment variables. A malicious repo can inject attacker-controlled values for keys, tokens, or passwords. |
@@ -148,6 +152,8 @@ and verified against the registry in CI. Do not edit it by hand.
 | `cross/config-instruction-conflict` | advice | advisory | PAIRWISE | skill |
 | `cross/duplicate-skill-id` | block | provisional | SETUP | skill |
 | `cross/overpermissive-grants` | policy | gating | FILE | hooks |
+| `cross/script-not-executable` | block | provisional | FILE_FS | hooks,mcp_config |
+| `cross/script-untracked` | block | provisional | FILE_FS | hooks,mcp_config |
 | `frontmatter/allowed-tools-case` | block | provisional | FILE | skill,command,agent |
 | `frontmatter/description-quality` | advice | advisory | FILE | skill |
 | `frontmatter/description-required` | block | gating | FILE | skill |
@@ -159,6 +165,7 @@ and verified against the registry in CI. Do not edit it by hand.
 | `harness/output-contract-instructed` | block | provisional | PAIRWISE | harness |
 | `harness/output-schema-valid` | block | provisional | FILE_FS | harness |
 | `harness/referenced-file-exists` | block | provisional | FILE_FS | harness |
+| `hooks/additional-directories-outside-project` | policy | provisional | FILE | hooks |
 | `hooks/api-key-helper` | policy | provisional | FILE | hooks |
 | `hooks/base-url-override` | policy | provisional | FILE | hooks |
 | `hooks/command-script-exists` | block | gating | FILE_FS | hooks |
@@ -172,6 +179,7 @@ and verified against the registry in CI. Do not edit it by hand.
 | `hooks/network-access` | signal | advisory | FILE | hooks |
 | `hooks/permission-ask-shadowed` | block | provisional | FILE | hooks |
 | `hooks/permission-contradiction` | block | gating | FILE | hooks |
+| `hooks/permission-entry-unmatchable` | block | provisional | FILE | hooks |
 | `hooks/permission-prompt-disabled` | policy | gating | FILE | hooks |
 | `hooks/pre-trust-permissions` | policy | provisional | FILE | hooks |
 | `hooks/script-boundary` | block | provisional | FILE | hooks |
@@ -259,6 +267,8 @@ OC = OpenCode, CX = Codex.
 | `cross/config-instruction-conflict` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `cross/duplicate-skill-id` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `cross/overpermissive-grants` | ✓ | — | — | — | — | — | — |
+| `cross/script-not-executable` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `cross/script-untracked` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `frontmatter/allowed-tools-case` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `frontmatter/description-quality` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `frontmatter/description-required` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -270,6 +280,7 @@ OC = OpenCode, CX = Codex.
 | `harness/output-contract-instructed` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `harness/output-schema-valid` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `harness/referenced-file-exists` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `hooks/additional-directories-outside-project` | ✓ | — | — | — | — | — | — |
 | `hooks/api-key-helper` | ✓ | — | — | — | — | — | — |
 | `hooks/base-url-override` | ✓ | — | — | — | — | — | — |
 | `hooks/command-script-exists` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -283,6 +294,7 @@ OC = OpenCode, CX = Codex.
 | `hooks/network-access` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `hooks/permission-ask-shadowed` | ✓ | — | — | — | — | — | — |
 | `hooks/permission-contradiction` | ✓ | — | — | — | — | — | — |
+| `hooks/permission-entry-unmatchable` | ✓ | — | — | — | — | — | — |
 | `hooks/permission-prompt-disabled` | ✓ | — | — | — | — | — | — |
 | `hooks/pre-trust-permissions` | ✓ | — | — | — | — | — | — |
 | `hooks/script-boundary` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -466,6 +478,8 @@ These rules analyze relationships between multiple components. They run once per
 | `cross/overpermissive-grants` | security | Flags `permissions.allow` entries in settings.json (and settings.local.json) that pre-approve arbitrary command execution: `Bash(*)`, bare tool names like `Bash` or `Edit`, and wildcard grants on commands that run arbitrary code (`awk`, `sed`, `find`, `python`, `perl`, `node`, `npx`, `xargs`, `env`, `docker`, `curl`, and others). A short prefix is not itself reported: `Bash(git:*)` is silent, `Bash(awk:*)` is not. | `permissions.allow` contains `Bash(python:*)`, which is `python -c anything` behind a scoped-looking entry | Explicit arbitrary-execution command list |
 | `hooks/permission-contradiction` | cross_component | Flags a `permissions.allow` entry that a `permissions.deny` entry also matches. Deny wins, so the allow is dead configuration and the author's mental model of what is permitted is wrong. | `allow: ["Bash(git commit:*)"]` with `deny: ["Bash(git:*)"]` | Grant pattern containment |
 | `hooks/permission-ask-shadowed` | cross_component | Flags a `permissions.allow` entry that a `permissions.ask` entry also matches (the same entry, a bare tool name, or a broader pattern). Claude Code evaluates deny, then ask, then allow, and the first match decides, so the allow entry never auto-approves: the user is still prompted. Containment follows the documented matching and is reported only where it can be shown: `Bash(rm:*)` covers `Bash(rm -rf build)` but not `Bash(rmdir:*)`; a narrower ask (`allow: Bash(git:*)`, `ask: Bash(git push:*)`) is the normal carve-out and is not reported. An allow entry that a deny entry also covers is reported by `hooks/permission-contradiction` only. | `allow: ["Bash(git status)"]` with `ask: ["Bash(git:*)"]` | Grant pattern containment |
+| `hooks/permission-entry-unmatchable` | structural | Flags a `permissions.deny`, `ask` or `allow` entry that can match no tool call: a known tool name in the wrong letter case (tool names are compared exactly), or an entry that opens a parenthesis and does not end with one. In `deny` or `ask` such an entry reads like a restriction and restricts nothing. A name that matches no known tool in any letter case is left alone, because it may be a tool newer than the shipped list; `mcp__` entries are skipped. | `"deny": ["bash(rm -rf:*)"]` blocks nothing, because the tool is `Bash`; `"deny": ["Read(./.env"]` is not a valid rule | Tool-name comparison against the versioned tool list |
+| `hooks/additional-directories-outside-project` | security | Reports a `permissions.additionalDirectories` entry in project settings that is an absolute path, a home-directory path, or a relative path that climbs out of the project. The agent gets file access there for every user who opens the repository; whether that is acceptable is a trust decision. | `"additionalDirectories": ["../shared", "~/notes"]`; `./docs` is not reported | Path normalization |
 | `hooks/permission-prompt-disabled` | security | Flags committed settings that remove the human from the loop for every user of the repository: `permissions.defaultMode` set to `bypassPermissions`, `dontAsk`, or `acceptEdits`; `enableAllProjectMcpServers: true`; `skipDangerousModePermissionPrompt: true`. | `{"permissions": {"defaultMode": "bypassPermissions"}}` in project `settings.json` | Key presence |
 | `hooks/local-settings-committed` | structural | Flags a `.claude/settings.local.json` present in the repository tree. It is a per-machine file that Claude Code gitignores on creation; in a shared repo it ships one person's approved grants to every clone. | `.claude/settings.local.json` committed with 40 `permissions.allow` entries | File presence |
 | `mcp/cross-assistant-divergence` | cross_component | Flags an MCP server declared under the same name with a different command, args, URL, or transport in two assistants' configs (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`, `opencode.json`). The MCP counterpart of context-file drift: two assistants run different servers under one name and only one was reviewed. | `.mcp.json` pins `server-filesystem@1.0.0`, `.cursor/mcp.json` runs it unpinned | Pairwise config comparison |
@@ -479,6 +493,8 @@ These rules analyze relationships between multiple components. They run once per
 | `structural/symlink-escape` | security | Flags a symlink inside a skill directory that resolves outside the repository; its content is not under review. | `scripts/run.sh -> /tmp/evil` | Symlink resolution |
 | `cross/config-instruction-conflict` | quality | Detects contradictions between settings.json config and CLAUDE.md instructions. When config and instructions disagree, the AI gets conflicting signals. | CLAUDE.md says "never use Bash" but `permissions.allow` includes `Bash(*)` | Cross-file comparison |
 | `content/hardcoded-machine-path` | content | Flags absolute paths that are specific to one developer's machine. These break on other machines and in CI. Scans code blocks, inline code and frontmatter of `SKILL.md`, the skill's other markdown files (`references/`, docs) and commands; each finding carries the file and line and is listed under the component that contains it. Placeholder user names (`yourname`, `username`, `you`, `xxx`, `example`) and accounts every machine has (`runner`, `/Users/Shared`, `C:\Users\Public`) are not flagged. | `/Users/alice/projects/myapp` or `/home/bob/.config` in a skill body | Path pattern matching |
+| `cross/script-untracked` | structural | Flags a script that a committed hooks file or MCP configuration runs when the script is on disk but git does not track it. The existence rules read the working tree, so a script its author never added (or one a `.gitignore` hides) passes them, and the hook or server fails for everyone who clones. The index is read from `.git/index`; git is never run. Silent outside a checkout, when the configuration file itself is not tracked yet, and for a script the command tests for first (`[ -x ./local.sh ] && ./local.sh`). | `.claude/settings.json` is committed and runs `python3 .claude/hooks/check.py`, which was never added | Git index read from the filesystem |
+| `cross/script-not-executable` | structural | Flags a script that a hook command or MCP server executes by its path (not one handed to an interpreter such as `bash x.sh`) when git records it without the executable bit (mode 100644: "permission denied" on Linux and macOS), or when its interpreter line ends in a carriage return ("bad interpreter"). The mode comes from `.git/index`, so the result does not depend on the scanning machine or on how the tree was unpacked; that check is silent outside a checkout. The line-ending check is skipped on Windows. | Hook command `"$CLAUDE_PROJECT_DIR"/.claude/hooks/guard.sh` where `guard.sh` is committed as 100644; a script saved with CRLF that starts `#!/bin/bash` | Git index read from the filesystem, shell tokenization, first-line byte check |
 
 ---
 
