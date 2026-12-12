@@ -74,17 +74,10 @@ SHARED_DEFS = (
     "verification",
 )
 
-# Described properties that no invocation in the matrix produces.
-# `harness-autonomy` builds `coverage.skipped` from each harness component's
-# parsed payload, but the components it is handed are the unparsed ones, so the
-# list is always empty today. The schema describes the entries the code would
-# write; when that is fixed the matrix starts producing them, the test below
-# fails, and these three lines go away.
-KNOWN_UNEXERCISED = {
-    "harness-autonomy:/properties/coverage/properties/skipped/items/properties/component",
-    "harness-autonomy:/properties/coverage/properties/skipped/items/properties/reason",
-    "harness-autonomy:/properties/coverage/properties/skipped/items/properties/rules",
-}
+# Described properties that no invocation in the matrix produces. Empty: every
+# property a schema describes appears in some real document. Add an entry here
+# only with the reason the matrix cannot reach it.
+KNOWN_UNEXERCISED: set[str] = set()
 
 _SCHEMA_DOCS = {name: load_schema(name) for name in SCHEMAS}
 _VALIDATORS = {name: Draft202012Validator(doc) for name, doc in _SCHEMA_DOCS.items()}
@@ -292,7 +285,7 @@ def _build_matrix(tmp: Path, mp: pytest.MonkeyPatch) -> Iterator[Doc]:
 
     #    A pipeline harness that is one layer of a composed configuration, and
     #    one that inherits from a remote base: the two cases `coverage.skipped`
-    #    is meant to list (see KNOWN_UNEXERCISED).
+    #    lists.
     org_layer = tmp / "org-layer"
     shutil.copytree(FIXTURES / "sample-fullsend-setup", org_layer)
     (org_layer / "config.yaml").write_text("org: example\n")
