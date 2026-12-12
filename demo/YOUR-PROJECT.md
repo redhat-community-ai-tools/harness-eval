@@ -29,7 +29,7 @@ The tool finds the agent files by itself. You do not list them. For example:
 | Copilot | `.github/copilot-instructions.md`, `.github/instructions/`, `.github/skills/` |
 | Codex, Gemini CLI, OpenCode, Windsurf, Cline | their own instruction, skill and settings files |
 
-The full list is in the [main README](../README.md#what-it-checks).
+The full list is in [docs/what-it-checks.md](../docs/what-it-checks.md).
 
 If the report says `Components: 0`, the tool found no agent files in that
 folder. Check that you are in the project root.

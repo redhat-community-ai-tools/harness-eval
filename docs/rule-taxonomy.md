@@ -5,8 +5,66 @@ finding means for the person reading it), its **evidence class** (how far the
 rule has been validated) and its **analysis scope** (how much of the setup the
 rule must see). The axes are recorded on `RuleMeta` (`effect`, `tier` and
 `scope`) and are the single source of truth; the tables in
-[`rules-reference.md`](rules-reference.md) and the README are generated from
-them by `scripts/gen_rules_reference.py`.
+[`rules-reference.md`](rules-reference.md) and the counts below are generated
+from them by `scripts/gen_rules_reference.py`.
+
+## In plain words
+
+Every rule carries three labels.
+
+**Effect: what kind of finding is it?** This is the label that matters day to
+day, because it decides which command runs the rule.
+
+- `block`: something is broken, and the tool can prove it from the files. A
+  hook runs a script that does not exist. Fix it.
+- `policy`: nothing is broken, but a person should agree to it. Permission
+  prompts are switched off. Decide, and write the decision down.
+- `signal`: something looks suspicious, and the tool may be wrong. A sentence
+  reads like a hidden instruction. Read it and judge.
+- `advice`: it works, and it could be better. A skill is very long. Nothing
+  ever fails because of advice.
+
+**Tier: how well tested is the rule?** `gating` rules have been checked
+against many real repositories and were right at least 97% of the time, or
+they report a plain fact. `provisional` rules have shown no false alarms so
+far but have not been seen often enough. `advisory` is every rule that
+guesses.
+
+**Scope: how much does the rule need to read?** One file (`FILE`), one file
+plus the disk (`FILE_FS`), two components side by side (`PAIRWISE`), or the
+whole setup (`SETUP`).
+
+Severity (`error`, `warning`, `info`) is a fourth, separate thing: it says how
+loud a finding is. The presets `recommended` (the default) and `strict` change
+severities. They never change which rules run.
+
+## How many rules carry each label
+
+<!-- BEGIN GENERATED: effect-counts -->
+| Effect | Rules | Run by |
+|--------|-------|--------|
+| block | 39 | `harness-gate`, `harness-autonomy`, `harness-security` (security category) |
+| policy | 14 | `harness-autonomy` (REVIEW_REQUIRED), `harness-security` |
+| signal | 22 | `harness-security` |
+| advice | 26 | `harness-lint` |
+<!-- END GENERATED: effect-counts -->
+
+<!-- BEGIN GENERATED: tier-counts -->
+| Tier | Rules |
+|------|-------|
+| gating | 22 |
+| provisional | 31 |
+| advisory | 48 |
+<!-- END GENERATED: tier-counts -->
+
+<!-- BEGIN GENERATED: scope-counts -->
+| Scope | Rules |
+|-------|-------|
+| FILE | 71 |
+| FILE_FS | 15 |
+| PAIRWISE | 9 |
+| SETUP | 6 |
+<!-- END GENERATED: scope-counts -->
 
 ## Axis 0: effect
 

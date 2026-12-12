@@ -4,6 +4,49 @@ The Claude Code plugin marketplace is still young. There's no centralized vettin
 
 We don't think that's acceptable, especially for a tool like harness-eval that reads and analyzes your entire agent setup. So we've invested in making this plugin as safe and transparent as we can. Here's what we did and why.
 
+## The short version
+
+- It only reads. It never runs a script, a hook or a command from the folder
+  you scan.
+- On a local folder, the four main commands do not use the network.
+- Anything that does use the network (looking up known vulnerabilities,
+  checking whether a leaked key still works, asking an LLM) happens only when
+  you pass the option for it.
+- It reads agent configuration files only, up to fixed size limits.
+
+## The same, in detail
+
+- **Offline by default.** `harness-autonomy`, `harness-gate`, `harness-lint`
+  and `harness-security` make no network calls on a local target. `harness-security --cve`
+  (OSV lookup) and any LLM review are opt-in, and likely secrets are redacted
+  before a prompt leaves the machine. An `https://` target for
+  `harness-security` or `harness-lint` is fetched into a temporary directory
+  (shallow `git clone` with hooks, submodules and non-HTTPS transports off, or
+  a zip checked for unsafe paths and sizes before extraction) and deleted
+  after the scan; see [`INSTALL.md`](INSTALL.md#cli-tool).
+- **Secret verification is opt-in.** `harness-security --verify-secrets`
+  checks whether a literal secret found in the configuration is live, and
+  labels the finding `verified`, `rejected` or `unknown`. A secret is sent
+  only to the provider that issued its format, in one read-only request:
+  GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`) to
+  `api.github.com`, Anthropic keys (`sk-ant-`) to `api.anthropic.com`,
+  OpenAI keys (`sk-proj-`) to `api.openai.com`. Any other value never leaves
+  the machine and stays `unknown`. A live secret is raised to an error; the
+  secret itself never appears in the output.
+- **Nothing from the scanned tree executes.** Project YAML rules are
+  declarative regexes, load only into `harness-lint --rules-from-target`, and
+  carry effect `signal`, so they can never enter a gate. Python rule providers
+  come only from the installed `harness_eval.rules` entry point. The two rules
+  that ask what git tracks (`cross/script-untracked`,
+  `cross/script-not-executable`) parse `.git/index` as a file; git itself runs
+  only when you pass `--since` or scan a URL.
+- **Bounded.** Scans read agent-setup files only, with limits (10 MB per file,
+  250 MB total, 100,000 files, depth 50) adjustable per command.
+- **One inventory.** Discovery, fingerprinting and watch mode share the same
+  file inventory, so nothing is linted by one path and missed by another.
+
+The formal analysis is in [`THREAT_MODEL.md`](THREAT_MODEL.md).
+
 ## What the tool can and can't access
 
 harness-eval reads files inside the project directory you point it at. That's it. It uses path traversal protection (resolving symlinks, blocking `../` escapes) to make sure it never reads files outside your project boundary. It can't access your SSH keys, your cloud credentials, or files in other directories. If a malicious skill inside the project you're scanning tries to trick the tool into reading `/etc/passwd` or `~/.ssh/id_rsa`, the request is rejected.

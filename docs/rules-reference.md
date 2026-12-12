@@ -12,7 +12,26 @@ Every rule declares an **effect** (`block`, `policy`, `signal`, `advice`) and th
 
 ### Custom YAML rules
 
-Project-local YAML under `.harness-eval/rules/` is **opt-in**. Pass `--rules-from-target` to `harness-lint`. `harness-gate` and `harness-security` never load them. See the [README](../README.md#custom-yaml-rules) for the file format.
+You can add your own checks without writing Python. Put a `.yaml` file in `.harness-eval/rules/` in your project and pass `--rules-from-target` to `harness-lint`. Each file is one rule: a list of text patterns to look for and the message to print. These rules are **opt-in** and are always treated as heuristics (`signal`), so `harness-gate`, `harness-autonomy` and `harness-security` never load them.
+
+The file format:
+
+```yaml
+id: custom/no-sudo
+severity: error
+description: Flag sudo usage in skills
+suggestion: Remove sudo; skills should not require root access.
+target: skill
+category: security
+patterns:
+  - label: sudo command
+    regex: '\bsudo\b'
+message: "Found '{{label}}' on line {{line}}"
+```
+
+Patterns are case-insensitive. Regexes longer than 256 characters or with
+nested unbounded quantifiers are skipped. For anything beyond a regex, write a
+Python rule (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
 Abbreviations: CC = Claude Code, CU = Cursor, CP = Copilot, GE = Gemini CLI, OC = OpenCode, CX = Codex CLI, FS = fullsend
 
