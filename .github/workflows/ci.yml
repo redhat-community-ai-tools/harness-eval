@@ -41,8 +41,7 @@ jobs:
         run: uv run ruff format --check src/ tests/
 
       - name: Mypy type check
-        continue-on-error: true
-        run: uv run mypy src/ --ignore-missing-imports
+        run: uv run mypy src/
 
       - name: Command surface sync check
         run: uv run scripts/sync_commands.py --check
