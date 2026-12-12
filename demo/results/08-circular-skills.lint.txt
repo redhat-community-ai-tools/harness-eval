@@ -1,0 +1,74 @@
+============================================================
+Setup Assessment: 08-circular-skills
+============================================================
+Detected tools: Claude Code
+Components: 7
+Total tokens: 482
+
+Summary: 1 warning
+Top issues:
+  1. [WARNING] content/circular-references in setups/08-circular-skills/.claude/skills/deploy-prepare/SKILL.md:1
+
+Legend:
+────────────────────────────────────────────────────────────
+  PASS     Rule checked, no issues found
+  FAIL     Rule checked, error found (must fix)
+  WARNING  Rule checked, potential issue (should review)
+  SKIP     Check was skipped (missing dependency or N/A)
+
+Token Budget:
+────────────────────────────────────────────────────────────
+  Always-loaded (CLAUDE.md, hooks): 96 tokens (20%)
+  On-demand (skills, commands, agents): 386 tokens (80%)
+  By type:
+    skill           349 tokens (72%)
+    claude_md        49 tokens (10%)
+    hooks            47 tokens (10%)
+    mcp_config       37 tokens (8%)
+
+Trigger Analysis:
+────────────────────────────────────────────────────────────
+  4/4 skills have descriptions
+
+Inspection Results:
+────────────────────────────────────────────────────────────
+  8 components inspected, 0 errors, 1 warnings
+
+  Skills (4)
+  ────────────────────────────────────────────────────────
+    deploy-prepare                           1 warning
+        WARNING  circular-references: Circular reference detected: deploy-prepare -> deploy-verify -> deploy-prepare
+                 Fix: Break the circular reference chain by removing one link.
+    deploy-verify                            PASS (13 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+    pr-review                                PASS (13 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+    release-notes                            PASS (13 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+
+  Hooks (1)
+  ────────────────────────────────────────────────────────
+    hooks                                    PASS
+
+  CLAUDE.md (1)
+  ────────────────────────────────────────────────────────
+    CLAUDE.md                                PASS (1 rules)
+      checked: skill-duplication
+
+  MCP Configs (1)
+  ────────────────────────────────────────────────────────
+    .mcp.json                                PASS (1 rules)
+      checked: cross-assistant-divergence
+
+  uncategorized (1)
+  ────────────────────────────────────────────────────────
+    block-rm                                 PASS
+
+Uncategorized Files (security-only rules applied):
+────────────────────────────────────────────────────────────
+  .claude/hooks/block-rm.sh
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 8 | Rules: 54
+Fingerprint: 1c1d21646c28 | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8

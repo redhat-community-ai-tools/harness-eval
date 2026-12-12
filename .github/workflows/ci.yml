@@ -87,11 +87,13 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          if echo "$PR_TITLE" | grep -qiE '^(feat|fix|refactor|perf|security)'; then
-            if git diff --name-only origin/main...HEAD | grep -q '^CHANGELOG.md$'; then
+          # refactor is exempt: CLAUDE.md asks for an entry only when behaviour changes.
+          if grep -qiE '^(feat|fix|perf|security)' <<< "$PR_TITLE"; then
+            changed=$(git diff --name-only origin/main...HEAD)
+            if grep -qx 'CHANGELOG.md' <<< "$changed"; then
               echo "CHANGELOG.md updated."
             else
-              echo "::error::PR title starts with feat/fix/refactor/perf/security but CHANGELOG.md was not modified."
+              echo "::error::PR title starts with feat/fix/perf/security but CHANGELOG.md was not modified."
               echo "Add an entry under [Unreleased] in CHANGELOG.md."
               exit 1
             fi
@@ -119,16 +121,16 @@ jobs:
         run: uv sync --extra dev
 
       - name: Autonomy check (decidable rules only)
-        run: uv run harness-eval harness-autonomy .
+        run: uv run harness-eval harness-autonomy . --exclude "demo/**"
 
       - name: Validated gate
-        run: uv run harness-eval harness-gate .
+        run: uv run harness-eval harness-gate . --exclude "demo/**"
 
       - name: Security gate (block on security errors)
-        run: uv run harness-eval harness-security . --fail-on-error
+        run: uv run harness-eval harness-security . --fail-on-error --exclude "demo/**"
 
       - name: Lint gate (block on structural errors only)
-        run: uv run harness-eval harness-lint . --fail-on-error
+        run: uv run harness-eval harness-lint . --fail-on-error --exclude "demo/**"
 
   corpus:
     runs-on: ubuntu-latest

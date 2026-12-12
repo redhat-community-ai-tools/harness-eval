@@ -1,0 +1,78 @@
+============================================================
+Setup Assessment: 09-missing-files
+============================================================
+Detected tools: Claude Code
+Components: 6
+Total tokens: 413
+
+Summary: 3 errors
+Top issues:
+  1. [ERROR] claude-md/include-exists in setups/09-missing-files/CLAUDE.md
+  2. [ERROR] hooks/command-script-exists in setups/09-missing-files/.claude/settings.json
+  3. [ERROR] content/skill-script-exists in setups/09-missing-files/.claude/skills/run-checks/SKILL.md:8
+
+Legend:
+────────────────────────────────────────────────────────────
+  PASS     Rule checked, no issues found
+  FAIL     Rule checked, error found (must fix)
+  WARNING  Rule checked, potential issue (should review)
+  SKIP     Check was skipped (missing dependency or N/A)
+
+Token Budget:
+────────────────────────────────────────────────────────────
+  Always-loaded (CLAUDE.md, hooks): 111 tokens (27%)
+  On-demand (skills, commands, agents): 302 tokens (73%)
+  By type:
+    skill           265 tokens (64%)
+    claude_md        63 tokens (15%)
+    hooks            48 tokens (12%)
+    mcp_config       37 tokens (9%)
+
+Trigger Analysis:
+────────────────────────────────────────────────────────────
+  3/3 skills have descriptions
+
+Inspection Results:
+────────────────────────────────────────────────────────────
+  7 components inspected, 3 errors, 0 warnings
+
+  Skills (3)
+  ────────────────────────────────────────────────────────
+    pr-review                                PASS (39 rules)
+      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case
+    release-notes                            PASS (39 rules)
+      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case
+    run-checks                               1 error
+        FAIL     skill-script-exists: Skill runs '${CLAUDE_SKILL_DIR}/scripts/check.sh' but this file does not exist
+                 Fix: Add the script, or fix the path the skill runs.
+
+  Hooks (1)
+  ────────────────────────────────────────────────────────
+    hooks                                    1 error
+        FAIL     command-script-exists: Hook command references '.claude/hooks/check-format.sh', which does not exist in the repository; the hook fails on every event.
+                 Fix: Commit the script at that path or fix the command.
+
+  CLAUDE.md (1)
+  ────────────────────────────────────────────────────────
+    CLAUDE.md                                1 error
+        FAIL     include-exists: Import '@docs/conventions.md' does not resolve (looked for setups/09-missing-files/docs/conventions.md); the runtime skips it silently.
+                 Fix: Fix the path or remove the import.
+
+  MCP Configs (1)
+  ────────────────────────────────────────────────────────
+    .mcp.json                                PASS (8 rules)
+      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file
+
+  uncategorized (1)
+  ────────────────────────────────────────────────────────
+    block-rm                                 PASS (11 rules)
+      checked: no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, mcp-tool-poisoning, coercive-override, stealth-persistence, prompt-exfiltration, memory-write-unscoped, unbounded-delegation
+
+Uncategorized Files (security-only rules applied):
+────────────────────────────────────────────────────────────
+  .claude/hooks/block-rm.sh
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 7 | Rules: 158
+Fingerprint: 31900eeea96d | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
