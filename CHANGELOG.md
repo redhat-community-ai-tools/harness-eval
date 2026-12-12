@@ -82,6 +82,9 @@ All notable changes to this project will be documented in this file.
   reported with `scope=USER_GLOBAL`. Previously only `CLAUDE.md` and
   `settings.json` were discovered from the user-config directory,
   so a dangerous personal skill was silently skipped (#220).
+- `--baseline` no longer reports zero auto-fixable findings: filtering by a
+  baseline recounts the fixable findings that remain instead of dropping
+  the count (#233).
 
 ## [8.1.0] - 2026-11-28
 

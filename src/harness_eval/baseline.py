@@ -31,6 +31,11 @@ def finding_key(finding: Finding, scan_root: Path | str) -> tuple[str, str, str]
     return (finding.rule_id, rel, hashlib.sha256(message.encode()).hexdigest()[:16])
 
 
+def _fixable(findings: list[Finding]) -> int:
+    """Auto-fixable findings among *findings*, not counting suppressed ones."""
+    return sum(1 for d in findings if d.fix is not None and not d.suppressed)
+
+
 def filter_pre_existing(
     results: list[InspectionResult],
     base_results: list[InspectionResult],
@@ -56,7 +61,7 @@ def filter_pre_existing(
                 error_count=sum(1 for d in kept if d.severity.value == "error"),
                 warning_count=sum(1 for d in kept if d.severity.value == "warning"),
                 info_count=sum(1 for d in kept if d.severity.value == "info"),
-                fixable_count=sum(1 for d in kept if d.fix is not None),
+                fixable_count=_fixable(kept),
             )
         )
     return filtered, dropped
@@ -98,18 +103,13 @@ def filter_baselined(
             not in baseline_set
         ]
         filtered.append(
-            InspectionResult(
-                target_path=r.target_path,
-                target_name=r.target_name,
-                tokens=r.tokens,
-                target_type=r.target_type,
+            replace(
+                r,
                 diagnostics=new_diags,
-                rules_run=r.rules_run,
                 error_count=sum(1 for d in new_diags if d.severity.value == "error"),
                 warning_count=sum(1 for d in new_diags if d.severity.value == "warning"),
                 info_count=sum(1 for d in new_diags if d.severity.value == "info"),
-                suppression_count=r.suppression_count,
-                suppressed_diagnostics=r.suppressed_diagnostics,
+                fixable_count=_fixable(new_diags),
             )
         )
     return filtered
