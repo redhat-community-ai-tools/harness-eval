@@ -29,7 +29,7 @@ commands select on:
 |---------|------|------|-----------|
 | `harness-autonomy` | Can this change merge without a person? | `block` + `policy` rules that have passed the corpus. Never a heuristic. | 0 PASS, 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error |
 | `harness-gate` | Is the configuration broken? | `block` rules at gating tier (`--include-provisional` adds the rest) | 1 on any error or warning |
-| `harness-security` | What should a security reviewer read? | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup and LLM review | 0 unless `--fail-on-*` |
+| `harness-security` | What should a security reviewer read? | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup, secret verification and LLM review | 0 unless `--fail-on-*` |
 | `harness-lint` | How healthy is the setup? | `advice` rules plus system analysis (token budget, triggers, dependencies). `--all` runs every rule. | 0 unless `--fail-on-*` |
 
 Plus `harness-review` (LLM rubric review; Gemini, Anthropic or any
@@ -243,6 +243,15 @@ techniques and OWASP / MITRE ATLAS mappings is in
   and `harness-security` make no network calls. `harness-security --cve`
   (OSV lookup) and any LLM review are opt-in, and likely secrets are redacted
   before a prompt leaves the machine.
+- **Secret verification is opt-in.** `harness-security --verify-secrets`
+  checks whether a literal secret found in the configuration is live, and
+  labels the finding `verified`, `rejected` or `unknown`. A secret is sent
+  only to the provider that issued its format, in one read-only request:
+  GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`) to
+  `api.github.com`, Anthropic keys (`sk-ant-`) to `api.anthropic.com`,
+  OpenAI keys (`sk-proj-`) to `api.openai.com`. Any other value never leaves
+  the machine and stays `unknown`. A live secret is raised to an error; the
+  secret itself never appears in the output.
 - **Nothing from the scanned tree executes.** Project YAML rules are
   declarative regexes, load only into `harness-lint --rules-from-target`, and
   carry effect `signal`, so they can never enter a gate. Python rule providers

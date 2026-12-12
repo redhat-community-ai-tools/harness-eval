@@ -16,7 +16,7 @@ Not all commands behave the same way:
 |---------|----------------------|-------|
 | `lint` | No. Fully offline. | Nowhere |
 | `review` | Yes (CLI only) | Gemini or Anthropic API (your choice) |
-| `security` | Scan: No. With `--review`: Yes (CLI only) | Gemini or Anthropic API |
+| `security` | Scan: No. With `--review`, `--cve` or `--verify-secrets`: Yes (CLI only) | `--review`: Gemini or Anthropic API. `--cve`: package names and versions to OSV. `--verify-secrets`: each literal secret found, only to the provider that issued it (GitHub, Anthropic or OpenAI API) |
 | `skill` | Lint: No. With `--rubric`: Yes (CLI only) | Gemini or Anthropic API |
 
 When used as a Claude Code plugin, review and security commands run inside your existing Claude session. No additional API calls are made. The same applies when used as Cursor commands.
