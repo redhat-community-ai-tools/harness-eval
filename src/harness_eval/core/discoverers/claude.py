@@ -16,6 +16,7 @@ from harness_eval.core.types import (
     ComponentType,
     ParsedComponent,
 )
+from harness_eval.utils.paths import is_within
 
 
 class ClaudeCodeDiscoverer(ToolDiscoverer):
@@ -45,7 +46,7 @@ class ClaudeCodeDiscoverer(ToolDiscoverer):
     ) -> list[ParsedComponent]:
         results: list[ParsedComponent] = []
         results.extend(self._discover_claude_md(root, user_config_dir))
-        results.extend(self._discover_skills(root, recursive=recursive))
+        results.extend(self._discover_skills(root, user_config_dir, recursive=recursive))
         results.extend(self._discover_commands(root, recursive=recursive))
         results.extend(self._discover_hooks(root, recursive=recursive))
         results.extend(self._discover_agents(root, recursive=recursive))
@@ -86,6 +87,19 @@ class ClaudeCodeDiscoverer(ToolDiscoverer):
         if recursive:
             for f in _recursive_glob(root, "skills/*/SKILL.md"):
                 paths.append(f)
+
+        # Skills - user-config
+        if user_config_dir is not None:
+            user_skills_dir = user_config_dir / "skills"
+            if user_skills_dir.is_dir():
+                for skill_dir in sorted(user_skills_dir.iterdir()):
+                    if not skill_dir.is_dir():
+                        continue
+                    if skill_dir.is_symlink() and not is_within(skill_dir, user_config_dir):
+                        continue
+                    skill_md = skill_dir / "SKILL.md"
+                    if skill_md.is_file():
+                        paths.append(skill_md)
 
         # Commands
         for commands_dir in [root / "commands", root / ".claude" / "commands"]:
@@ -203,7 +217,13 @@ class ClaudeCodeDiscoverer(ToolDiscoverer):
 
         return results
 
-    def _discover_skills(self, root: Path, *, recursive: bool = False) -> list[ParsedComponent]:
+    def _discover_skills(
+        self,
+        root: Path,
+        user_config_dir: Path | None = None,
+        *,
+        recursive: bool = False,
+    ) -> list[ParsedComponent]:
         results = []
         seen_paths: set[str] = set()
         for skills_dir in [root / "skills", root / ".claude" / "skills"]:
@@ -230,6 +250,34 @@ class ClaudeCodeDiscoverer(ToolDiscoverer):
                         skill_md, ComponentType.SKILL, name=skill_md.parent.name, source_tool=None
                     )
                 )
+
+        # User-config skills: ~/.claude/skills/*/SKILL.md
+        if user_config_dir is not None:
+            user_skills_dir = user_config_dir / "skills"
+            if user_skills_dir.is_dir():
+                for skill_dir in sorted(user_skills_dir.iterdir()):
+                    if not skill_dir.is_dir():
+                        continue
+                    # Skip symlinks that escape the user config directory
+                    if skill_dir.is_symlink() and not is_within(skill_dir, user_config_dir):
+                        continue
+                    skill_md = skill_dir / "SKILL.md"
+                    if not skill_md.is_file():
+                        continue
+                    resolved = str(skill_md.resolve())
+                    if resolved in seen_paths:
+                        continue
+                    seen_paths.add(resolved)
+                    results.append(
+                        parse_file(
+                            skill_md,
+                            ComponentType.SKILL,
+                            name=skill_dir.name,
+                            scope=ComponentScope.USER_GLOBAL,
+                            source_tool="claude",
+                        )
+                    )
+
         return results
 
     def _discover_commands(self, root: Path, *, recursive: bool = False) -> list[ParsedComponent]:
