@@ -41,6 +41,8 @@ class ScanEvidence:
     preset: str | None = None
     baseline_digest: str | None = None
     baseline_suppressed: int = 0
+    inline_suppressed: int = 0
+    inline_suppressed_shown: bool = False
     inventory_files: int = 0
     excludes: tuple[str, ...] = ()
     limits: dict[str, int] = field(default_factory=dict)
@@ -57,6 +59,10 @@ class ScanEvidence:
             },
             "config": {"preset": self.preset, "digest": self.config_digest},
             "baseline": {"digest": self.baseline_digest, "suppressed": self.baseline_suppressed},
+            "inline_suppressions": {
+                "suppressed": self.inline_suppressed,
+                "shown": self.inline_suppressed_shown,
+            },
             "inventory": {
                 "files": self.inventory_files,
                 "excludes": list(self.excludes),
@@ -219,6 +225,8 @@ def collect_scan_evidence(
     excludes: Iterable[str] = (),
     baseline_path: Path | str | None = None,
     baseline_suppressed: int = 0,
+    inline_suppressed: int = 0,
+    inline_suppressed_shown: bool = False,
 ) -> ScanEvidence:
     limits = setup.limits
     return ScanEvidence(
@@ -233,6 +241,8 @@ def collect_scan_evidence(
         preset=preset,
         baseline_digest=file_digest(baseline_path) if baseline_path else None,
         baseline_suppressed=baseline_suppressed,
+        inline_suppressed=inline_suppressed,
+        inline_suppressed_shown=inline_suppressed_shown,
         inventory_files=len(setup.inventory_paths or ()),
         excludes=tuple(excludes),
         limits=(

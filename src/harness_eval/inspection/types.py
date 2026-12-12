@@ -66,6 +66,10 @@ class Finding:
     message_id: str | None = None
     rule_effect: str | None = None
     source_tool: str | None = None
+    # True when an inline ``evaluator-ignore`` comment in the scanned file hid
+    # this finding. Such findings live in ``InspectionResult.suppressed_diagnostics``
+    # and only reach a report with ``--show-suppressed``.
+    suppressed: bool = False
     # Set only by `harness-security --verify-secrets` on a finding that
     # reports a literal secret: {"state": verified|rejected|unknown,
     # "provider": ..., "reason": ...}. Never holds the secret itself.
@@ -81,6 +85,8 @@ def finding_data_field(finding: Finding) -> dict[str, Any]:
         value = getattr(finding, key)
         if value is not None:
             out[key] = value
+    if finding.suppressed:
+        out["suppressed"] = True
     if finding.verification is not None:
         out["verification"] = dict(finding.verification)
     return out
@@ -522,6 +528,9 @@ class InspectionResult:
     info_count: int = 0
     fixable_count: int = 0
     suppression_count: int = 0
+    # Findings an inline ``evaluator-ignore`` comment hid (``suppressed=True``).
+    # Kept out of ``diagnostics`` and the counts; ``--show-suppressed`` merges them in.
+    suppressed_diagnostics: list[Finding] = field(default_factory=list)
 
 
 class Rule(Protocol):

@@ -94,7 +94,7 @@ spec:
 
 ## Air-Gapped Clusters
 
-The `lint` and `security` commands are fully offline. They need no API keys, no internet egress, and no external service calls. Token counting falls back to a chars/4 heuristic when tiktoken cannot download its BPE file. This makes harness-eval suitable for air-gapped and restricted environments.
+When scanning a local directory (as the Tekton Task does), the `lint` and `security` commands are fully offline. They need no API keys, no internet egress, and no external service calls. Token counting falls back to a chars/4 heuristic when tiktoken cannot download its BPE file. This makes harness-eval suitable for air-gapped and restricted environments.
 
 Only the `review` command (LLM-based rubric review) requires an API key and network access, and it is not included in the default Tekton Task commands.
 
