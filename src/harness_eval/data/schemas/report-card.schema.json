@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/redhat-community-ai-tools/harness-eval/main/src/harness_eval/data/schemas/report-card.schema.json",
+  "title": "harness-eval harness-lint --report-card",
+  "description": "The file written by `harness-eval harness-lint PATH --report-card FILE`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "#/$defs/schema_version"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "CLEAN",
+        "NEEDS_WORK",
+        "BLOCKED"
+      ]
+    },
+    "grade": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F"
+      ]
+    },
+    "certification": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": [
+            "NONE",
+            "BASIC",
+            "VERIFIED",
+            "HARDENED"
+          ]
+        },
+        "basic": {
+          "type": "object",
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "passed",
+            "reason"
+          ],
+          "additionalProperties": true
+        },
+        "verified": {
+          "type": "object",
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "passed",
+            "reason"
+          ],
+          "additionalProperties": true
+        },
+        "hardened": {
+          "type": "object",
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "passed",
+            "reason"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "tier",
+        "basic",
+        "verified",
+        "hardened"
+      ],
+      "additionalProperties": true
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "components_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_findings": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "components_scanned",
+        "total_errors",
+        "total_warnings",
+        "total_findings"
+      ],
+      "additionalProperties": true
+    },
+    "by_category": {
+      "description": "Findings per rule category.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          },
+          "errors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "warnings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokens": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "verdict",
+          "errors",
+          "warnings",
+          "tokens"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "verdict",
+    "grade",
+    "certification",
+    "summary",
+    "by_category",
+    "components"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "schema_version": {
+      "description": "Version of this document's shape, MAJOR.MINOR. A consumer written for 1.0 reads every 1.x document; see docs/json-output.md.",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    }
+  }
+}

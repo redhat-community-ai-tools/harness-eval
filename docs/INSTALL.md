@@ -55,7 +55,16 @@ harness-eval rules --effect block           # list the decidable-defect rules
 harness-eval rules --category security      # list security rules only
 harness-eval rules --target hooks           # list rules that apply to hooks
 harness-eval rules --format json            # machine-readable rule list
+harness-eval schema                         # list the JSON Schemas of the --format json outputs
+harness-eval schema harness-autonomy        # print one
 ```
+
+`--format json` output that is an object (`harness-autonomy`,
+`harness-security`, `harness-lint`, `harness-review`, and the
+`--report-card` file) starts with a `schema_version` and has a published JSON
+Schema. `harness-gate --format json` and `rules --format json` print a bare
+list and are unversioned. [`json-output.md`](json-output.md) lists the
+schemas and states what counts as a breaking change.
 
 The scanner uses the same discovered-file inventory for linting, fingerprints,
 and `--watch`, and parses each component once per scan. This keeps repeated

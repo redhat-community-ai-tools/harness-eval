@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/redhat-community-ai-tools/harness-eval/main/src/harness_eval/data/schemas/harness-review.schema.json",
+  "title": "harness-eval harness-review --format json",
+  "description": "Output of `harness-eval harness-review PATH --format json`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "#/$defs/schema_version"
+    },
+    "setup": {
+      "type": "string"
+    },
+    "component_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rubric": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/rubric_issue"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "verdict": {
+            "description": "Empty when the component was not reviewed.",
+            "type": "string",
+            "enum": [
+              "KEEP",
+              "REVIEW",
+              "REMOVE",
+              ""
+            ]
+          },
+          "error": {
+            "description": "Why the component was not reviewed; empty when it was.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "component",
+          "type",
+          "issues",
+          "summary",
+          "verdict",
+          "error"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "unreviewed": {
+      "description": "Components whose review could not be read.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "required": [
+    "schema_version",
+    "setup",
+    "component_count",
+    "rubric",
+    "unreviewed",
+    "metadata"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "evidence": {
+      "description": "What the scan was computed from. Two runs with the same fingerprint, revision and digests are the same evaluation.",
+      "type": "object",
+      "properties": {
+        "setup_fingerprint": {
+          "type": "string"
+        },
+        "scan_root": {
+          "type": "string"
+        },
+        "vcs": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "remote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "revision",
+            "remote"
+          ],
+          "additionalProperties": true
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "target_rules_loaded": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "digest",
+            "count",
+            "target_rules_loaded"
+          ],
+          "additionalProperties": true
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "preset": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset",
+            "digest"
+          ],
+          "additionalProperties": true
+        },
+        "baseline": {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "suppressed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "digest",
+            "suppressed"
+          ],
+          "additionalProperties": true
+        },
+        "inline_suppressions": {
+          "type": "object",
+          "properties": {
+            "suppressed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "suppressed",
+            "shown"
+          ],
+          "additionalProperties": true
+        },
+        "inventory": {
+          "type": "object",
+          "properties": {
+            "files": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "excludes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limits": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "files",
+            "excludes",
+            "limits"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "setup_fingerprint",
+        "scan_root",
+        "vcs",
+        "rules",
+        "config",
+        "baseline",
+        "inline_suppressions",
+        "inventory"
+      ],
+      "additionalProperties": true
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "harness-eval package version (not the schema version).",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "components_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invocation_source": {
+          "type": "string"
+        },
+        "rules_checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "llm_calls_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "llm_calls_succeeded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "required": [
+        "version",
+        "duration_seconds",
+        "components_scanned",
+        "invocation_source"
+      ],
+      "additionalProperties": true
+    },
+    "rubric_issue": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "suggestion": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "impact": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "description",
+        "evidence",
+        "suggestion",
+        "severity",
+        "impact"
+      ],
+      "additionalProperties": true
+    },
+    "schema_version": {
+      "description": "Version of this document's shape, MAJOR.MINOR. A consumer written for 1.0 reads every 1.x document; see docs/json-output.md.",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    }
+  }
+}

@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/redhat-community-ai-tools/harness-eval/main/src/harness_eval/data/schemas/harness-autonomy.schema.json",
+  "title": "harness-eval harness-autonomy --format json",
+  "description": "Output of `harness-eval harness-autonomy PATH --format json`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "#/$defs/schema_version"
+    },
+    "command": {
+      "const": "harness-autonomy"
+    },
+    "setup": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL",
+        "REVIEW_REQUIRED"
+      ]
+    },
+    "exit_code": {
+      "description": "0 PASS, 1 FAIL, 2 REVIEW_REQUIRED.",
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "blocking": {
+      "description": "Defects; any entry makes the verdict FAIL.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "policy": {
+      "description": "Policy facts nobody has accepted; REVIEW_REQUIRED unless `blocking` has entries.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "waived": {
+      "description": "Policy facts the --policy file accepts.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waived_finding"
+      }
+    },
+    "pre_existing": {
+      "description": "Findings that already existed at the --since or --compare base.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "info": {
+      "description": "Observations that never decide the verdict.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "coverage": {
+      "description": "What the verdict does and does not rest on.",
+      "type": "object",
+      "properties": {
+        "rules_selected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules_run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_applicable": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "reason",
+              "rules"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "components": {
+          "description": "Components per type.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "component": {
+                "type": "string"
+              },
+              "rules": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "component",
+              "rules",
+              "reason"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "baseline_suppressed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inline_suppressed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inline_suppressed_shown": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rules_selected",
+        "rules_run",
+        "not_applicable",
+        "components",
+        "skipped",
+        "baseline_suppressed",
+        "inline_suppressed",
+        "inline_suppressed_shown"
+      ],
+      "additionalProperties": true
+    },
+    "policy_problems": {
+      "description": "Entries of the --policy file that were refused.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "$ref": "#/$defs/autonomy_evidence"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "no_components": {
+      "description": "Present only when --require-components failed an empty scan.",
+      "const": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "command",
+    "setup",
+    "verdict",
+    "exit_code",
+    "blocking",
+    "policy",
+    "waived",
+    "pre_existing",
+    "info",
+    "coverage",
+    "policy_problems",
+    "evidence",
+    "duration_seconds"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "autonomy_evidence": {
+      "description": "The shared evidence block, plus the keys below when the flag was passed.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        }
+      ],
+      "type": "object",
+      "properties": {
+        "since": {
+          "description": "Present only with --since REF.",
+          "type": "object",
+          "properties": {
+            "ref": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string"
+            },
+            "setup_fingerprint": {
+              "type": "string"
+            },
+            "findings": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pre_existing": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "ref",
+            "revision",
+            "setup_fingerprint",
+            "findings",
+            "pre_existing"
+          ],
+          "additionalProperties": true
+        },
+        "compare": {
+          "description": "Present only with --compare PATH.",
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "setup_fingerprint": {
+              "type": "string"
+            },
+            "vcs": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "revision"
+              ],
+              "additionalProperties": true
+            },
+            "findings": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "path",
+            "setup_fingerprint",
+            "vcs",
+            "findings"
+          ],
+          "additionalProperties": true
+        },
+        "policy": {
+          "description": "Present only with --policy FILE.",
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "digest"
+          ],
+          "additionalProperties": true
+        }
+      }
+    },
+    "effect": {
+      "description": "What a finding from the rule means; see docs/rule-taxonomy.md.",
+      "type": "string",
+      "enum": [
+        "block",
+        "policy",
+        "signal",
+        "advice"
+      ]
+    },
+    "evidence": {
+      "description": "What the scan was computed from. Two runs with the same fingerprint, revision and digests are the same evaluation.",
+      "type": "object",
+      "properties": {
+        "setup_fingerprint": {
+          "type": "string"
+        },
+        "scan_root": {
+          "type": "string"
+        },
+        "vcs": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "remote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "revision",
+            "remote"
+          ],
+          "additionalProperties": true
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "target_rules_loaded": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "digest",
+            "count",
+            "target_rules_loaded"
+          ],
+          "additionalProperties": true
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "preset": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset",
+            "digest"
+          ],
+          "additionalProperties": true
+        },
+        "baseline": {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "suppressed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "digest",
+            "suppressed"
+          ],
+          "additionalProperties": true
+        },
+        "inline_suppressions": {
+          "type": "object",
+          "properties": {
+            "suppressed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "suppressed",
+            "shown"
+          ],
+          "additionalProperties": true
+        },
+        "inventory": {
+          "type": "object",
+          "properties": {
+            "files": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "excludes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limits": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "files",
+            "excludes",
+            "limits"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "setup_fingerprint",
+        "scan_root",
+        "vcs",
+        "rules",
+        "config",
+        "baseline",
+        "inline_suppressions",
+        "inventory"
+      ],
+      "additionalProperties": true
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "file": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "description": "Structured values the message was built from; keys vary by rule.",
+          "type": "object"
+        },
+        "message_id": {
+          "type": "string"
+        },
+        "rule_effect": {
+          "$ref": "#/$defs/effect"
+        },
+        "source_tool": {
+          "type": "string"
+        },
+        "suppressed": {
+          "description": "Present only with --show-suppressed, on a finding an evaluator-ignore comment hid.",
+          "const": true
+        }
+      },
+      "required": [
+        "rule",
+        "severity",
+        "file",
+        "message"
+      ],
+      "additionalProperties": true
+    },
+    "schema_version": {
+      "description": "Version of this document's shape, MAJOR.MINOR. A consumer written for 1.0 reads every 1.x document; see docs/json-output.md.",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    },
+    "waived_finding": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/finding"
+        }
+      ],
+      "type": "object",
+      "properties": {
+        "accepted_by": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "description": "The grant's file glob, or null for any file.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "reason"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "accepted_by"
+      ]
+    }
+  }
+}

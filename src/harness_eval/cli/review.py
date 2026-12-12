@@ -18,6 +18,7 @@ from harness_eval.cli._helpers import (
 from harness_eval.core.setup import discover_setup
 from harness_eval.core.types import ComponentType
 from harness_eval.output.metadata import EvalMetadata
+from harness_eval.output.schema import JSON_SCHEMA_VERSION
 from harness_eval.rubric.output import format_rubric_issue_lines, rubric_issue_to_dict
 from harness_eval.rubric.types import RubricResult
 from harness_eval.utils.redact import redact_secrets
@@ -30,6 +31,7 @@ def _format_json_review(
     metadata: EvalMetadata,
 ) -> str:
     output = {
+        "schema_version": JSON_SCHEMA_VERSION,
         "setup": setup_name,
         "component_count": component_count,
         "rubric": [

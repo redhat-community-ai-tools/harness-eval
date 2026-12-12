@@ -44,6 +44,16 @@ All notable changes to this project will be documented in this file.
   are checked for absolute paths, `..`, symlinks and the scan limits before
   any write. The temporary copy is always deleted, and reports name the URL
   or zip with paths relative to the scanned root.
+- `schema_version` (`"1.0"`) as the first field of every JSON document that is
+  an object: `--format json` on `harness-autonomy`, `harness-security`,
+  `harness-lint` and `harness-review`, and the `--report-card` file. The field
+  is additive; existing consumers are unaffected. `harness-gate --format json`
+  and `rules --format json` still print a bare list and are unversioned (#139).
+- JSON Schemas (draft 2020-12) for every JSON output ship in the package under
+  `harness_eval/data/schemas/`; `harness-eval schema [NAME]` lists or prints
+  them. `docs/json-output.md` states the compatibility policy: an added field
+  bumps MINOR, a removed, renamed, retyped or redefined field bumps MAJOR, and
+  MAJOR only changes in a major release of the package (#139).
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
