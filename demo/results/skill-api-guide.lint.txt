@@ -44,6 +44,6 @@ Inspection Results:
                  Fix: Split the skill into smaller focused skills, or trim low-value content.
 
 ---
-Evaluated with: harness-eval v8.1.0 (cli)
+Evaluated with: harness-eval v8.2.0 (cli)
 Duration: 0.0s | Components: 1 | Rules: 13
 Fingerprint: 1b4bad08bf92 | Revision: (your git commit) | Rules digest: a94a398a2915

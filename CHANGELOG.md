@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [8.2.0] - 2026-12-12
+
 ### Added
 - `demo/`: a hands-on demo for `harness-lint` and `harness-security`. Two
   standalone skills (one good, one bad), six small example setups (one clean,
@@ -59,7 +61,6 @@ All notable changes to this project will be documented in this file.
   them. `docs/json-output.md` states the compatibility policy: an added field
   bumps MINOR, a removed, renamed, retyped or redefined field bumps MAJOR, and
   MAJOR only changes in a major release of the package (#139).
-
 - `harness-lint --skill-token-budget TOKENS` sets the token limit that
   `content/token-budget` applies to a skill body, for teams whose limit
   differs from the 5000-token Agent Skills guideline (#226).
@@ -98,11 +99,9 @@ All notable changes to this project will be documented in this file.
   starts a floating package this way gets a new finding. A git spec pinned to
   a full commit id (`github:owner/repo#<sha>`) is no longer reported, and a
   spec the shell computes (`$PKG`, `%PKG%`) is never judged.
-
 - `hooks/dangerous-command` also flags a base64-decoded pipe to a shell,
   `eval "$(curl …)"`, a bash reverse shell (`bash -i >& /dev/tcp/…`) and
   PowerShell download-and-execute (`iwr … | iex`).
-
 - `content/hardcoded-machine-path` reports each path with its file and line,
   under the skill or command that contains it (a path in one skill's
   `references/` file was listed under the first skill of the scan), and
@@ -114,6 +113,8 @@ All notable changes to this project will be documented in this file.
   `disallowed-tools`, `background` and `shell` from the Claude Code frontmatter
   reference, so a case or separator variant of one (`when-to-use`,
   `disallowedTools` in a skill) is now reported.
+- The test suite runs in CI on Python 3.11, 3.12, 3.13 and 3.14 and on
+  Windows; the type check (`mypy --strict`) is now a blocking CI check.
 
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and
