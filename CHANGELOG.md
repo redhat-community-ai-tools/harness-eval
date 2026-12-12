@@ -97,6 +97,14 @@ All notable changes to this project will be documented in this file.
 - `--baseline` no longer reports zero auto-fixable findings: filtering by a
   baseline recounts the fixable findings that remain instead of dropping
   the count (#233).
+- `harness-lint --format json|sarif --report-card FILE` printed the
+  certification summary on stdout after the document, so stdout was not
+  valid JSON. In a structured format the summary now goes to stderr.
+- Scanning `.` gave the report an empty setup name (`"setup": ""`); it is
+  now the name of the directory.
+- `harness-autonomy` lists under `coverage.skipped` the harness checks it
+  does not run on one layer of a composed configuration (an overlay or org
+  config, or a remote `base:`). The list was always empty.
 
 ## [8.1.0] - 2026-11-28
 

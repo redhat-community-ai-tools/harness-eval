@@ -153,6 +153,8 @@ def discover_setup(
     user_dir = Path(user_config_dir) if user_config_dir else None
     exclude = merge_scan_excludes(exclude)
     root_resolved = root.resolve()
+    # ``Path(".").name`` is empty: name the setup after the directory itself.
+    name = name or root_resolved.name
 
     # One sweep of the config directories feeds both the inventory and the
     # uncategorized components, and --exclude is applied once so the same files
