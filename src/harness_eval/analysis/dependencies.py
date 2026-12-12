@@ -48,9 +48,14 @@ def analyze_dependencies(setup: Setup) -> DependencyReport:
 
     for comp in setup.by_type(ComponentType.AGENT):
         if comp.frontmatter:
-            referenced = comp.frontmatter.get("skills", []) or []
-            if isinstance(referenced, str):
-                referenced = [s.strip() for s in referenced.split(",")]
+            raw_ref = comp.frontmatter.get("skills", []) or []
+            referenced: list[str]
+            if isinstance(raw_ref, str):
+                referenced = [s.strip() for s in raw_ref.split(",")]
+            elif isinstance(raw_ref, list):
+                referenced = [str(item) for item in raw_ref]
+            else:
+                referenced = []
             for skill_name in referenced:
                 if not skill_name:
                     continue

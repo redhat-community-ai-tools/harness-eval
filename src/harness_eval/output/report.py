@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from typing import Any
 
 from harness_eval.analysis.system import SystemReport
-from harness_eval.inspection.types import InspectionResult, finding_data_field
+from harness_eval.inspection.types import Finding, InspectionResult, finding_data_field
 
 
 def _get_type_display(detected_tools: tuple[str, ...] = ()) -> dict[str, str]:
@@ -79,7 +80,7 @@ def _shorten_rule_id(rule_id: str) -> str:
     return parts[1] if len(parts) > 1 else rule_id
 
 
-def _compress_findings(diagnostics: list) -> list[str]:
+def _compress_findings(diagnostics: list[Finding]) -> list[str]:
     """Group a rule's findings of one severity into compressed lines.
 
     A rule can report at more than one severity (a broken reference and an
@@ -88,7 +89,7 @@ def _compress_findings(diagnostics: list) -> list[str]:
     comment suppressed (listed with ``--show-suppressed``) form their own
     group, tagged ``(suppressed)``.
     """
-    by_rule: dict[tuple[str, str, bool], list] = defaultdict(list)
+    by_rule: dict[tuple[str, str, bool], list[Finding]] = defaultdict(list)
     for d in diagnostics:
         by_rule[(d.rule_id, d.severity.value, d.suppressed)].append(d)
 
@@ -308,7 +309,7 @@ def format_terminal(
     return "\n".join(lines)
 
 
-def _build_json_inspection(inspection_results: list[InspectionResult]) -> dict:
+def _build_json_inspection(inspection_results: list[InspectionResult]) -> dict[str, Any]:
     total_errors = sum(r.error_count for r in inspection_results)
     total_warnings = sum(r.warning_count for r in inspection_results)
 
@@ -316,7 +317,7 @@ def _build_json_inspection(inspection_results: list[InspectionResult]) -> dict:
     for r in inspection_results:
         grouped[r.target_type].append(r)
 
-    result: dict = {
+    result: dict[str, Any] = {
         "summary": {
             "total": len(inspection_results),
             "errors": total_errors,
@@ -406,7 +407,7 @@ def format_json(
 
 def format_report_card(
     results: list[InspectionResult],
-) -> dict:
+) -> dict[str, Any]:
     """Generate a unified report card aggregating all inspection results.
 
     Returns a dict (not JSON string) so the caller can add metadata.
@@ -481,7 +482,7 @@ def _compute_grade(total_errors: int, total_warnings: int) -> str:
 
 def _compute_certification(
     results: list[InspectionResult],
-) -> dict:
+) -> dict[str, Any]:
     """Compute setup certification tiers.
 
     Tiers are hierarchical: Hardened requires Verified, Verified requires Basic.

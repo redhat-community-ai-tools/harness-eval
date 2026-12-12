@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 try:
     import bashlex
@@ -117,20 +118,20 @@ def _analyze_bash_file_ast(
             )
         )
 
-    def _walk_node(node: object) -> None:  # noqa: C901
+    def _walk_node(node: Any) -> None:  # noqa: C901
         """Recursively walk a bashlex AST node looking for taint flows."""
         if not hasattr(node, "kind"):
             return
 
-        kind = node.kind  # type: ignore[union-attr]
-        line_no = _line_number_for_pos(node.pos[0])  # type: ignore[union-attr]
+        kind = node.kind
+        line_no = _line_number_for_pos(node.pos[0])
 
         # Detect pipe commands: check for dangerous pipes
         if kind == "pipeline":
-            pipe_parts = node.parts  # type: ignore[union-attr]
+            pipe_parts = node.parts
             if len(pipe_parts) >= 2:
                 # Get the text of the full pipeline
-                start, end = node.pos  # type: ignore[union-attr]
+                start, end = node.pos
                 pipe_text = source[start:end]
 
                 # base64 -d | bash pattern
@@ -155,14 +156,14 @@ def _analyze_bash_file_ast(
 
         # Detect command nodes
         if kind == "command":
-            parts = node.parts  # type: ignore[union-attr]
+            parts = node.parts
             if parts:
                 first = parts[0]
                 cmd_name = getattr(first, "word", "") if hasattr(first, "word") else ""
 
                 # eval with command substitution: eval "$(..."
                 if cmd_name == "eval":
-                    start, end = node.pos  # type: ignore[union-attr]
+                    start, end = node.pos
                     cmd_text = source[start:end]
                     if _EVAL_CMDSUB_RE.search(cmd_text):
                         _report_taint(line_no, "eval")
@@ -182,7 +183,7 @@ def _analyze_bash_file_ast(
 
                 # export VAR=$tainted
                 if cmd_name == "export":
-                    start, end = node.pos  # type: ignore[union-attr]
+                    start, end = node.pos
                     cmd_text = source[start:end]
                     export_m = _EXPORT_TAINTED_RE.search(cmd_text)
                     if export_m:
@@ -193,7 +194,7 @@ def _analyze_bash_file_ast(
 
         # Track assignments: VAR=$(cmd) or VAR=value
         if kind == "compound" or kind == "command":
-            start, end = node.pos  # type: ignore[union-attr]
+            start, end = node.pos
             node_text = source[start:end].strip()
             assign_match = _ASSIGNMENT_RE.match(node_text)
             if assign_match:

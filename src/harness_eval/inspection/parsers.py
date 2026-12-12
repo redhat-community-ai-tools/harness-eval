@@ -18,7 +18,7 @@ from harness_eval.inspection.types import (
     ParsedMcpConfig,
     ParsedSkill,
 )
-from harness_eval.utils.parsing import parse_frontmatter_rich
+from harness_eval.utils.parsing import FrontmatterResult, parse_frontmatter_rich
 from harness_eval.utils.tokens import count_tokens
 
 
@@ -39,7 +39,7 @@ def list_files(
     )
 
 
-def _read_and_parse(path: Path) -> tuple[str, object, list[str]]:
+def _read_and_parse(path: Path) -> tuple[str, FrontmatterResult, list[str]]:
     """Read a file and parse its frontmatter. Returns (raw_content, frontmatter_result, errors)."""
     raw_content = path.read_text(encoding="utf-8", errors="replace")
     fm = parse_frontmatter_rich(raw_content)
@@ -193,7 +193,7 @@ def parse_command(command_path: str) -> ParsedCommand:
     cmd_dir, cmd_md, errors = _resolve_command_path(command_path)
 
     is_single_file = cmd_md is not None and cmd_md.name.lower() != "command.md"
-    resolved_name = cmd_md.stem if is_single_file else cmd_dir.name
+    resolved_name = cmd_md.stem if cmd_md is not None and is_single_file else cmd_dir.name
 
     if cmd_md is None:
         return ParsedCommand(
@@ -236,7 +236,7 @@ def _parse_toml_command(
     """Parse a Gemini/Codex-style TOML command (description + prompt/template)."""
     raw_content = path.read_text(encoding="utf-8", errors="replace")
     parse_errors = list(errors)
-    fields: dict = {}
+    fields: dict[str, Any] = {}
     try:
         data = tomllib.loads(raw_content)
     except tomllib.TOMLDecodeError as e:
@@ -342,7 +342,7 @@ def parse_hooks(settings_path: str) -> ParsedHooks:
             parse_errors=[f"JSON parse error: {e}"],
         )
 
-    hooks: list[dict] = []
+    hooks: list[dict[str, Any]] = []
     hooks_data = data.get("hooks", {})
     if isinstance(hooks_data, dict):
         for event, hook_list in hooks_data.items():
@@ -378,7 +378,7 @@ def parse_hooks(settings_path: str) -> ParsedHooks:
     )
 
 
-def _normalise_hook_entry(entry: dict) -> dict:
+def _normalise_hook_entry(entry: dict[str, Any]) -> dict[str, Any]:
     """Keep source fields and expose a shell/exec handler as ``command``."""
     normalised = dict(entry)
     if isinstance(normalised.get("command"), str):
@@ -438,9 +438,14 @@ def parse_agent(agent_path: str) -> ParsedAgent:
 
     raw_content, fm, parse_errors = _read_and_parse(path)
 
-    referenced_skills = fm.frontmatter.get("skills", []) or []
-    if isinstance(referenced_skills, str):
-        referenced_skills = [s.strip() for s in referenced_skills.split(",")]
+    referenced_skills_raw = fm.frontmatter.get("skills", []) or []
+    referenced_skills: list[str]
+    if isinstance(referenced_skills_raw, str):
+        referenced_skills = [s.strip() for s in referenced_skills_raw.split(",")]
+    elif isinstance(referenced_skills_raw, list):
+        referenced_skills = [str(s) for s in referenced_skills_raw]
+    else:
+        referenced_skills = []
 
     disallowed_tools = _tool_list(fm.frontmatter.get("disallowedTools"))
     allowed_raw = fm.frontmatter.get("tools")
@@ -454,7 +459,8 @@ def parse_agent(agent_path: str) -> ParsedAgent:
     else:
         allowed_tools = _tool_list(allowed_raw)
 
-    model = fm.frontmatter.get("model")
+    model_raw = fm.frontmatter.get("model")
+    model = str(model_raw) if model_raw is not None else None
 
     agent_dir = path.parent
     scaffold_root = agent_dir.parent

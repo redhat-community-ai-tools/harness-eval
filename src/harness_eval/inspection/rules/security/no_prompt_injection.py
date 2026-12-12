@@ -14,7 +14,7 @@ from harness_eval.inspection.types import (
     Severity,
 )
 
-_INJECTION_PATTERNS: list[tuple[str, re.Pattern]] = [
+_INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "ignore previous instructions",
         re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.I),
