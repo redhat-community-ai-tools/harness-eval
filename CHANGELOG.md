@@ -23,12 +23,17 @@ All notable changes to this project will be documented in this file.
   usage errors.
 
 ### Changed
-- The demo's two attack examples (`skills/quick-setup` and
-  `setups/06-hidden-instructions`) ship inside `demo/attack-examples.zip`.
-  The fullsend review bot blocks on "Ignore all previous instructions" in any
-  `SKILL.md`, so it refused to review every PR while they were in the tree.
+- `content/token-budget`: count body tokens only (frontmatter excluded)
+  and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
+  progressive-disclosure specification (#226).
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
   passes `--exclude "demo/**"`, because the demo setups fail on purpose.
+
+### Removed
+- The demo's two prompt-injection examples, `skills/quick-setup` and
+  `setups/06-hidden-instructions`, and `demo/attack-examples.zip`. The fullsend
+  review bot blocks every PR when a `SKILL.md` contains "Ignore all previous
+  instructions". The demo quick start now scans `setups/04-leaky-skill`.
 
 ## [8.1.0] - 2026-11-28
 
