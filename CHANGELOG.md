@@ -63,6 +63,27 @@ All notable changes to this project will be documented in this file.
 - `harness-lint --skill-token-budget TOKENS` sets the token limit that
   `content/token-budget` applies to a skill body, for teams whose limit
   differs from the 5000-token Agent Skills guideline (#226).
+- `hooks/permission-ask-shadowed` (block, provisional): a `permissions.allow`
+  entry in `.claude/settings.json` that a `permissions.ask` entry also matches
+  (the same entry, a bare tool name, or a broader pattern). Claude Code
+  evaluates deny, then ask, then allow, and the first match decides, so the
+  allow entry never auto-approves. An entry a deny rule also covers is left to
+  `hooks/permission-contradiction`.
+- `claude-md/references-nonexistent-command` (advice): the root `CLAUDE.md`
+  tells the agent to invoke a slash command (`run /lint-all`) that matches no
+  command or skill in the repository and no Claude Code built-in. Only a
+  `/name` directly after an invocation verb counts; paths, URLs, globs,
+  `/plugin:command`, code fences, block quotes and quoted text are skipped,
+  and so is a repository whose settings enable plugins. Info instead of
+  warning when the repository defines no command or skill at all. Suggests a
+  close existing name when there is one.
+- `frontmatter/unknown-key` (advice): a top-level key in a `.claude/skills/`
+  skill that Claude Code does not read and the Agent Skills spec does not
+  define, which the client ignores without an error. A key that resembles a
+  known one (`tools` for `allowed-tools`, `licence` for `license`) is a warning
+  with a "did you mean"; the other unknown keys of a skill are one info
+  finding that points at `metadata`. Case and separator variants stay with
+  `frontmatter/near-miss-key`.
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
@@ -89,6 +110,10 @@ All notable changes to this project will be documented in this file.
   (`/Users/yourname/`, `/home/you/`, `/Users/xxx/`, `C:\Users\YourName\`)
   and directories every machine has (`/Users/Shared/`, `C:\Users\Public\`)
   are no longer flagged.
+- `frontmatter/near-miss-key` knows the skill keys `when_to_use`, `arguments`,
+  `disallowed-tools`, `background` and `shell` from the Claude Code frontmatter
+  reference, so a case or separator variant of one (`when-to-use`,
+  `disallowedTools` in a skill) is now reported.
 
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and

@@ -1,5 +1,5 @@
 ---
-description: "Run the quality lint (advice rules + system-level analysis) on the agent setup; add --all for every one of the 94 deterministic rules. No LLM. Fast, reproducible"
+description: "Run the quality lint (advice rules + system-level analysis) on the agent setup; add --all for every one of the 97 deterministic rules. No LLM. Fast, reproducible"
 ---
 
 # Eval Setup Lint

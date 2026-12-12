@@ -8,11 +8,8 @@ The condition is decidable from the settings file alone.
 
 from __future__ import annotations
 
-import fnmatch
-import json
-import re
-
 from harness_eval.core.types import ComponentType
+from harness_eval.inspection.rules.hooks._permissions import entry_covers, permission_lists
 from harness_eval.inspection.types import (
     Location,
     ReportDescriptor,
@@ -22,50 +19,10 @@ from harness_eval.inspection.types import (
     Severity,
 )
 
-_ENTRY_RE = re.compile(r"^(?P<tool>[A-Za-z_][\w]*)(?:\((?P<spec>.*)\))?$")
-
-
-def _parse_entry(entry: str) -> tuple[str, str | None] | None:
-    m = _ENTRY_RE.match(entry.strip())
-    if not m:
-        return None
-    return m.group("tool"), m.group("spec")
-
-
-def _spec_to_glob(spec: str) -> str:
-    """Turn a Claude Code permission spec into an fnmatch glob.
-
-    ``npm:*`` and ``npm *`` both mean "npm followed by anything". A trailing
-    ``*`` with no separator is treated the same way.
-    """
-    spec = spec.strip()
-    if spec.endswith(":*"):
-        return spec[:-2] + "*"
-    return spec
-
 
 def deny_covers_allow(deny: str, allow: str) -> bool:
     """Return True when the deny entry matches everything the allow entry permits."""
-    d = _parse_entry(deny)
-    a = _parse_entry(allow)
-    if d is None or a is None:
-        return False
-    d_tool, d_spec = d
-    a_tool, a_spec = a
-    if d_tool != a_tool:
-        return False
-    if d_spec is None:
-        return True  # bare tool denial covers every invocation
-    if a_spec is None:
-        return False  # bare allow is wider than a scoped deny
-    if d_spec == a_spec:
-        return True
-    d_glob = _spec_to_glob(d_spec)
-    a_glob = _spec_to_glob(a_spec)
-    if d_glob == "*":
-        return True
-    # The allow spec, with its own wildcard treated as a literal, must fall inside the deny glob.
-    return fnmatch.fnmatchcase(a_glob.rstrip("*"), d_glob) or fnmatch.fnmatchcase(a_glob, d_glob)
+    return entry_covers(deny, allow)
 
 
 class HooksPermissionContradiction:
@@ -97,26 +54,12 @@ class HooksPermissionContradiction:
             return
         if context.source_tool is not None and context.source_tool != "claude":
             return
-        raw = hooks_data.raw_content
-        if not raw or not raw.strip():
+        lists = permission_lists(hooks_data.raw_content)
+        if lists is None:
             return
-        try:
-            data = json.loads(raw)
-        except (json.JSONDecodeError, ValueError):
-            return
-        if not isinstance(data, dict):
-            return
-        permissions = data.get("permissions", {})
-        if not isinstance(permissions, dict):
-            return
-        allow = permissions.get("allow", [])
-        deny = permissions.get("deny", [])
-        if not isinstance(allow, list) or not isinstance(deny, list):
-            return
-        allow = [e for e in allow if isinstance(e, str)]
-        deny = [e for e in deny if isinstance(e, str)]
+        allow, deny = lists["allow"], lists["deny"]
         if not allow or not deny:
-            return
+            return  # absent, empty, or not a JSON array
 
         loc = Location(file=hooks_data.file_path)
         for a in allow:

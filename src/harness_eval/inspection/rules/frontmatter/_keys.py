@@ -8,27 +8,35 @@ import re
 
 from harness_eval.core.types import ComponentType
 
-# Keys Claude Code documents for each component. A key outside this list is
-# not a finding (a client may add keys faster than this file); only a key that
-# collapses onto one of these after normalization is.
+# Keys Claude Code documents for each component. A key that collapses onto one
+# of these after normalization is a decidable defect (`frontmatter/near-miss-key`).
+# Any other key outside the list is at most advice (`frontmatter/unknown-key`,
+# skills only): a client may add keys faster than this file. The skill set
+# follows the frontmatter reference of the Claude Code skills documentation,
+# which also states that an unrecognized field is ignored without an error.
 KNOWN_KEYS: dict[ComponentType, frozenset[str]] = {
     ComponentType.SKILL: frozenset(
         {
             "name",
             "description",
+            "when_to_use",
             "license",
             "allowed-tools",
+            "disallowed-tools",
             "compatibility",
             "metadata",
             "version",
             "model",
             "context",
             "agent",
+            "background",
             "argument-hint",
+            "arguments",
             "user-invocable",
             "disable-model-invocation",
             "hooks",
             "paths",
+            "shell",
             "effort",
         }
     ),
@@ -78,6 +86,15 @@ def normalize_key(key: str) -> str:
 
 def claude_only(source_tool: str | None) -> bool:
     return source_tool in (None, "claude")
+
+
+def known_keys_for(source_tool: str | None, component_type: ComponentType) -> frozenset[str] | None:
+    """The keys the component's client is known to read, or None when the
+    client is not known (a skill outside any assistant's directory) or its
+    vocabulary is not recorded here. Only Claude Code's is."""
+    if source_tool != "claude":
+        return None
+    return KNOWN_KEYS.get(component_type)
 
 
 def split_tool_entries(value: object) -> list[str]:

@@ -38,10 +38,10 @@ Inspection Results:
 
   Skills (3)
   ────────────────────────────────────────────────────────
-    pr-review                                PASS (39 rules)
-      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case
-    release-notes                            PASS (39 rules)
-      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case
+    pr-review                                PASS (40 rules)
+      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case, unknown-key
+    release-notes                            PASS (40 rules)
+      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case, unknown-key
     run-checks                               1 error
         FAIL     skill-script-exists: Skill runs '${CLAUDE_SKILL_DIR}/scripts/check.sh' but this file does not exist
                  Fix: Add the script, or fix the path the skill runs.
@@ -60,8 +60,8 @@ Inspection Results:
 
   MCP Configs (1)
   ────────────────────────────────────────────────────────
-    .mcp.json                                PASS (8 rules)
-      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file
+    .mcp.json                                PASS (9 rules)
+      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file, dangerous-command
 
   uncategorized (1)
   ────────────────────────────────────────────────────────
@@ -74,5 +74,5 @@ Uncategorized Files (security-only rules applied):
 
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
-Duration: 0.0s | Components: 7 | Rules: 158
-Fingerprint: 31900eeea96d | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
+Duration: 0.0s | Components: 7 | Rules: 164
+Fingerprint: 31900eeea96d | Revision: (your git commit) | Rules digest: a94a398a2915

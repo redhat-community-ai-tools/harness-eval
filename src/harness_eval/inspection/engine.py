@@ -409,6 +409,7 @@ def lint_claude_md(
     parsed: ParsedClaudeMd | None = None,
     catalog: RuleCatalog | None = None,
     artifacts: ScanArtifacts | None = None,
+    all_commands: list[ParsedCommand] | None = None,
 ) -> InspectionResult:
     """Lint a CLAUDE.md file."""
     claude_md = parsed if parsed is not None else parse_claude_md(file_path)
@@ -422,6 +423,7 @@ def lint_claude_md(
         target=claude_md,
         config_rules=config_rules,
         all_skills=all_skills,
+        all_commands=all_commands,
         scan_state=scan_state,
         source_tool=source_tool,
         catalog=catalog,
@@ -890,6 +892,7 @@ def _inspect_setup(
             parsed.file_path,
             config_rules,
             all_skills=all_skills,
+            all_commands=all_commands,
             scan_state=scan_state,
             source_tool=comp.source_tool,
             parsed=parsed,

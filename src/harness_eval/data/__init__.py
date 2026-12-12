@@ -81,6 +81,14 @@ def load_builtins() -> set[str]:
     return set(data["claude_code_commands"])
 
 
+def load_builtin_slash_names() -> set[str]:
+    """Every ``/name`` Claude Code itself provides: built-in commands, bundled
+    skills and aliases. A superset of :func:`load_builtins`, for deciding that
+    a slash token does not name a project command."""
+    data = json.loads((_DATA_DIR / "builtins.json").read_text())
+    return set(data["claude_code_slash_names"]) | set(data["claude_code_commands"])
+
+
 def load_secret_prefixes() -> list[str]:
     data = json.loads((_DATA_DIR / "secret_prefixes.json").read_text())
     return list(data)

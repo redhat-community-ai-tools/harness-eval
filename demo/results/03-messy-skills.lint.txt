@@ -60,10 +60,10 @@ Inspection Results:
                  Fix: Complete the placeholder text or remove the empty section.
         WARNING  description-length: Description is ~205 tokens (budget: 100). Descriptions load every session regardless of whether the skill is invoked. Keep descriptions concise; move detail to the body.
                  Fix: Move detail from the description to the body section.
-    pr-review                                PASS (13 rules)
-      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
-    release-notes                            PASS (13 rules)
-      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+    pr-review                                PASS (14 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description, unknown-key
+    release-notes                            PASS (14 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description, unknown-key
 
   Hooks (1)
   ────────────────────────────────────────────────────────
@@ -71,8 +71,8 @@ Inspection Results:
 
   CLAUDE.md (1)
   ────────────────────────────────────────────────────────
-    CLAUDE.md                                PASS (1 rules)
-      checked: skill-duplication
+    CLAUDE.md                                PASS (2 rules)
+      checked: skill-duplication, references-nonexistent-command
 
   MCP Configs (1)
   ────────────────────────────────────────────────────────
@@ -89,5 +89,5 @@ Uncategorized Files (security-only rules applied):
 
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
-Duration: 0.0s | Components: 8 | Rules: 54
-Fingerprint: 8f1a4cac812a | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
+Duration: 0.0s | Components: 8 | Rules: 59
+Fingerprint: 8f1a4cac812a | Revision: (your git commit) | Rules digest: a94a398a2915
