@@ -3,14 +3,14 @@
 [![CI](https://github.com/redhat-community-ai-tools/harness-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/redhat-community-ai-tools/harness-eval/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/harness-eval)](https://pypi.org/project/harness-eval/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
-[![Rules](https://img.shields.io/badge/rules-94-blue)](https://github.com/redhat-community-ai-tools/harness-eval#rules)
+[![Rules](https://img.shields.io/badge/rules-97-blue)](https://github.com/redhat-community-ai-tools/harness-eval#rules)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 
 Deterministic checks for the configuration that AI coding agents run with:
 instruction files, skills, commands, hooks, MCP configs, agent definitions and
 pipeline harnesses. It auto-detects the tools a repository uses (Claude Code,
 Cursor, Copilot, Gemini CLI, Codex, OpenCode, Windsurf, Cline, fullsend),
-builds one component graph across them, and runs 94 deterministic rules
+builds one component graph across them, and runs 97 deterministic rules
 against it. No LLM, no network, same answer every run.
 
 Every rule declares what a finding **means**, and that is the only thing the
@@ -34,7 +34,8 @@ commands select on:
 
 Plus `harness-review` (LLM rubric review; Gemini, Anthropic or any
 OpenAI-compatible endpoint), `rules` (list and filter the catalog),
-`baseline` and `doctor`.
+`baseline`, `doctor` and `schema` (print the JSON Schema of a command's JSON
+output).
 
 ## Quick start
 
@@ -134,6 +135,11 @@ should have:
   the policy file).
   Two runs with the same fingerprint, revision and digests are the same
   evaluation, which is what a policy engine needs to cache or audit a verdict.
+- **A versioned shape.** The JSON output starts with `schema_version` and has
+  a published JSON Schema (`harness-eval schema harness-autonomy`). Fields are
+  only added within a major schema version; a removed, renamed or retyped
+  field bumps it. [`docs/json-output.md`](docs/json-output.md) has the policy
+  and the schemas for the other commands.
 - **Quiet where its facts do not apply.** An agent or skill that a pipeline
   harness runs lives in that harness's sandbox, so Claude Code permission facts
   (`tools`, `allowed-tools`) are not reported for it.
@@ -183,7 +189,7 @@ prompt never mentions. A per-file linter cannot see any of these.
 
 ## Rules
 
-94 deterministic rules across 13 categories. Three axes, all recorded on
+97 deterministic rules across 13 categories. Three axes, all recorded on
 the rule itself and all generated into the docs by
 `scripts/gen_rules_reference.py` (see [`docs/rule-taxonomy.md`](docs/rule-taxonomy.md)):
 
@@ -200,27 +206,27 @@ the rule itself and all generated into the docs by
 <!-- BEGIN GENERATED: effect-counts -->
 | Effect | Rules | Run by |
 |--------|-------|--------|
-| block | 35 | `harness-gate`, `harness-autonomy`, `harness-security` (security category) |
+| block | 36 | `harness-gate`, `harness-autonomy`, `harness-security` (security category) |
 | policy | 13 | `harness-autonomy` (REVIEW_REQUIRED), `harness-security` |
 | signal | 22 | `harness-security` |
-| advice | 24 | `harness-lint` |
+| advice | 26 | `harness-lint` |
 <!-- END GENERATED: effect-counts -->
 
 <!-- BEGIN GENERATED: tier-counts -->
 | Tier | Rules |
 |------|-------|
 | gating | 22 |
-| provisional | 26 |
-| advisory | 46 |
+| provisional | 27 |
+| advisory | 48 |
 <!-- END GENERATED: tier-counts -->
 
 <!-- BEGIN GENERATED: scope-counts -->
 | Scope | Rules |
 |-------|-------|
-| FILE | 67 |
+| FILE | 69 |
 | FILE_FS | 13 |
 | PAIRWISE | 9 |
-| SETUP | 5 |
+| SETUP | 6 |
 <!-- END GENERATED: scope-counts -->
 
 Severity presets `recommended` (default) and `strict` change how loud a

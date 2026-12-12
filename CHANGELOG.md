@@ -44,16 +44,46 @@ All notable changes to this project will be documented in this file.
   are checked for absolute paths, `..`, symlinks and the scan limits before
   any write. The temporary copy is always deleted, and reports name the URL
   or zip with paths relative to the scanned root.
-
 - `mcp/dangerous-command`: new rule that flags an MCP server whose launch
   line (`command` plus `args`) contains a dangerous shell pattern
   (pipe-to-shell, reverse shell, destructive command), including behind a
   wrapper such as `env` or `docker run`. It shares its pattern list with
   `hooks/dangerous-command` (#155).
+- `schema_version` (`"1.0"`) as the first field of every JSON document that is
+  an object: `--format json` on `harness-autonomy`, `harness-security`,
+  `harness-lint` and `harness-review`, and the `--report-card` file. The field
+  is additive; existing consumers are unaffected. `harness-gate --format json`
+  and `rules --format json` still print a bare list and are unversioned (#139).
+- JSON Schemas (draft 2020-12) for every JSON output ship in the package under
+  `harness_eval/data/schemas/`; `harness-eval schema [NAME]` lists or prints
+  them. `docs/json-output.md` states the compatibility policy: an added field
+  bumps MINOR, a removed, renamed, retyped or redefined field bumps MAJOR, and
+  MAJOR only changes in a major release of the package (#139).
 
 - `harness-lint --skill-token-budget TOKENS` sets the token limit that
   `content/token-budget` applies to a skill body, for teams whose limit
   differs from the 5000-token Agent Skills guideline (#226).
+- `hooks/permission-ask-shadowed` (block, provisional): a `permissions.allow`
+  entry in `.claude/settings.json` that a `permissions.ask` entry also matches
+  (the same entry, a bare tool name, or a broader pattern). Claude Code
+  evaluates deny, then ask, then allow, and the first match decides, so the
+  allow entry never auto-approves. An entry a deny rule also covers is left to
+  `hooks/permission-contradiction`.
+- `claude-md/references-nonexistent-command` (advice): the root `CLAUDE.md`
+  tells the agent to invoke a slash command (`run /lint-all`) that matches no
+  command or skill in the repository and no Claude Code built-in. Only a
+  `/name` directly after an invocation verb counts; paths, URLs, globs,
+  `/plugin:command`, code fences, block quotes and quoted text are skipped,
+  and so is a repository whose settings enable plugins. Info instead of
+  warning when the repository defines no command or skill at all. Suggests a
+  close existing name when there is one.
+- `frontmatter/unknown-key` (advice): a top-level key in a `.claude/skills/`
+  skill that Claude Code does not read and the Agent Skills spec does not
+  define, which the client ignores without an error. A key that resembles a
+  known one (`tools` for `allowed-tools`, `licence` for `license`) is a warning
+  with a "did you mean"; the other unknown keys of a skill are one info
+  finding that points at `metadata`. Case and separator variants stay with
+  `frontmatter/near-miss-key`.
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
@@ -80,6 +110,10 @@ All notable changes to this project will be documented in this file.
   (`/Users/yourname/`, `/home/you/`, `/Users/xxx/`, `C:\Users\YourName\`)
   and directories every machine has (`/Users/Shared/`, `C:\Users\Public\`)
   are no longer flagged.
+- `frontmatter/near-miss-key` knows the skill keys `when_to_use`, `arguments`,
+  `disallowed-tools`, `background` and `shell` from the Claude Code frontmatter
+  reference, so a case or separator variant of one (`when-to-use`,
+  `disallowedTools` in a skill) is now reported.
 
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and

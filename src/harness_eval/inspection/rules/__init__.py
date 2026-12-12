@@ -32,6 +32,9 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
 
     # CLAUDE.md rules
     from harness_eval.inspection.rules.claude_md.include_exists import ClaudeMdIncludeExists
+    from harness_eval.inspection.rules.claude_md.references_nonexistent_command import (
+        ClaudeMdReferencesNonexistentCommand,
+    )
     from harness_eval.inspection.rules.claude_md.skill_duplication import (
         ClaudeMdSkillDuplication,
     )
@@ -84,6 +87,7 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
     )
     from harness_eval.inspection.rules.frontmatter.format_valid import FormatValid
     from harness_eval.inspection.rules.frontmatter.near_miss_key import FrontmatterNearMissKey
+    from harness_eval.inspection.rules.frontmatter.unknown_key import FrontmatterUnknownKey
     from harness_eval.inspection.rules.harness.host_file_dest_collision import (
         HarnessHostFileDestCollision,
     )
@@ -118,6 +122,9 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
         HooksMatcherMatchesNoTool,
     )
     from harness_eval.inspection.rules.hooks.network_access import HooksNetworkAccess
+    from harness_eval.inspection.rules.hooks.permission_ask_shadowed import (
+        HooksPermissionAskShadowed,
+    )
     from harness_eval.inspection.rules.hooks.permission_contradiction import (
         HooksPermissionContradiction,
     )
@@ -279,6 +286,9 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
         McpArgsReferenceMissingFile,
         McpDangerousCommand,
         HarnessImageUnpinned,
+        HooksPermissionAskShadowed,
+        ClaudeMdReferencesNonexistentCommand,
+        FrontmatterUnknownKey,
     ]
     for rule_cls in builtin_rules:
         target.register(rule_cls())

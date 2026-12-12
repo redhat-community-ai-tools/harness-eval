@@ -45,8 +45,8 @@ Inspection Results:
                  Fix: Rename the key to the spelling the client documents.
         FAIL     near-miss-key: Frontmatter key 'allowed_tools' is not read by Claude Code; it is ignored. Did you mean 'allowed-tools'?
                  Fix: Rename the key to the spelling the client documents.
-    release-notes                            PASS (39 rules)
-      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case
+    release-notes                            PASS (40 rules)
+      checked: skill-md-exists, duplicate-skill-id, description-required, description-quality, format-valid, token-budget, broken-references, circular-references, duplicate-detection, no-prompt-injection, no-credential-access, reverse-shell, obfuscation, data-exfiltration, ast-behavioral, taint-flow, bash-taint-flow, mcp-tool-poisoning, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, coercive-override, stealth-persistence, prompt-exfiltration, cross-component-flow, memory-write-unscoped, unbounded-delegation, hardcoded-machine-path, skill-script-exists, config-instruction-conflict, credential-file-present, symlink-escape, allowed-tools-auto-approve, description-length, total-description-budget, scope-grab-description, near-miss-key, allowed-tools-case, unknown-key
 
   Hooks (1)
   ────────────────────────────────────────────────────────
@@ -58,13 +58,13 @@ Inspection Results:
 
   CLAUDE.md (1)
   ────────────────────────────────────────────────────────
-    CLAUDE.md                                PASS (3 rules)
-      checked: skill-duplication, mcp-tool-poisoning, include-exists
+    CLAUDE.md                                PASS (4 rules)
+      checked: skill-duplication, mcp-tool-poisoning, include-exists, references-nonexistent-command
 
   MCP Configs (1)
   ────────────────────────────────────────────────────────
-    .mcp.json                                PASS (8 rules)
-      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file
+    .mcp.json                                PASS (9 rules)
+      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file, dangerous-command
 
   uncategorized (1)
   ────────────────────────────────────────────────────────
@@ -77,7 +77,7 @@ Uncategorized Files (security-only rules applied):
 
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
-Duration: 0.0s | Components: 6 | Rules: 119
-Fingerprint: 0076af206627 | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
+Duration: 0.0s | Components: 6 | Rules: 124
+Fingerprint: 0076af206627 | Revision: (your git commit) | Rules digest: a94a398a2915
 
 3 of 5 findings are auto-fixable. Run with --fix to apply.

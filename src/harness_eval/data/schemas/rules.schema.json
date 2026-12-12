@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/redhat-community-ai-tools/harness-eval/main/src/harness_eval/data/schemas/rules.schema.json",
+  "title": "harness-eval rules --format json",
+  "description": "Output of `harness-eval rules --format json`: a bare array with one entry per rule. An array has no place for `schema_version`, so this output is unversioned.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "severity": {
+        "$ref": "#/$defs/severity"
+      },
+      "target": {
+        "description": "Component type, or several joined by a comma.",
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "tier": {
+        "$ref": "#/$defs/tier"
+      },
+      "effect": {
+        "$ref": "#/$defs/effect"
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "FILE",
+          "FILE_FS",
+          "PAIRWISE",
+          "SETUP"
+        ]
+      },
+      "fixable": {
+        "type": "boolean"
+      },
+      "description": {
+        "type": "string"
+      },
+      "frameworks": {
+        "description": "Present only for rules mapped to a framework.",
+        "type": "object"
+      }
+    },
+    "required": [
+      "id",
+      "severity",
+      "target",
+      "category",
+      "tier",
+      "effect",
+      "scope",
+      "fixable",
+      "description"
+    ],
+    "additionalProperties": true
+  },
+  "$defs": {
+    "effect": {
+      "description": "What a finding from the rule means; see docs/rule-taxonomy.md.",
+      "type": "string",
+      "enum": [
+        "block",
+        "policy",
+        "signal",
+        "advice"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "gating",
+        "provisional",
+        "advisory"
+      ]
+    }
+  }
+}

@@ -77,4 +77,5 @@ from harness_eval.cli import gate as _gate  # noqa: E402, F401
 from harness_eval.cli import lint as _lint  # noqa: E402, F401
 from harness_eval.cli import review as _review  # noqa: E402, F401
 from harness_eval.cli import rules as _rules  # noqa: E402, F401
+from harness_eval.cli import schema as _schema  # noqa: E402, F401
 from harness_eval.cli import security as _security  # noqa: E402, F401

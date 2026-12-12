@@ -1,6 +1,6 @@
 # Rules Reference
 
-Complete reference for all 94 deterministic lint rules and the LLM-based review system.
+Complete reference for all 97 deterministic lint rules and the LLM-based review system.
 
 ## How rules work
 
@@ -39,6 +39,7 @@ Signal and advice rules are always `advisory` tier. Block and policy rules are `
 
 **Known false positives (signal rules):**
 - `command/references-nonexistent-skill` (advice): may fire on CLI binary names; the rule skips names appearing after install commands, but suppress if a legitimate mention is flagged.
+- `claude-md/references-nonexistent-command` (advice): a command that exists only in user-level configuration (`~/.claude/commands/`) is not visible in the repository and is reported as missing.
 - `security/no-prompt-injection` (signal): fires on documentation that quotes injection phrases as examples.
 - `hooks/silent-failure-masking` (signal): fires on intentional `|| true` in cleanup steps.
 
@@ -73,6 +74,7 @@ The exact set, derived from the registry (effect block or policy, tier gating or
 | `hooks/json-duplicate-keys` | block | gating | hooks | Flag duplicate object keys in settings.json; the parser silently keeps only the last |
 | `hooks/local-settings-committed` | block | gating | hooks | Flag a .claude/settings.local.json present in the repository tree; it is a per-machine file that should not be shared |
 | `hooks/matcher-matches-no-tool` | block | provisional | hooks | Flag hook matchers that match no known tool name |
+| `hooks/permission-ask-shadowed` | block | provisional | hooks | Flag permissions.allow entries that a permissions.ask entry also matches, because ask is evaluated before allow and the allow never auto-approves |
 | `hooks/permission-contradiction` | block | gating | hooks | Flag permissions.allow entries that a permissions.deny entry also matches, because deny takes precedence and the allow is dead configuration |
 | `hooks/script-boundary` | block | provisional | hooks | Hook scripts must resolve within the project directory |
 | `hooks/valid-structure` | block | gating | hooks | Flag hook definitions that have no command, which the runtime ignores |
@@ -120,6 +122,7 @@ and verified against the registry in CI. Do not edit it by hand.
 | `agent/referenced-skills-exist` | advice | advisory | PAIRWISE | agent |
 | `agent/tools-disallowed-overlap` | block | provisional | FILE | agent |
 | `claude-md/include-exists` | block | gating | FILE_FS | claude_md |
+| `claude-md/references-nonexistent-command` | advice | advisory | SETUP | claude_md |
 | `claude-md/skill-duplication` | advice | advisory | PAIRWISE | claude_md |
 | `command/allowed-tools-coverage` | advice | advisory | FILE | command |
 | `command/description-quality` | advice | advisory | FILE | command |
@@ -150,6 +153,7 @@ and verified against the registry in CI. Do not edit it by hand.
 | `frontmatter/description-required` | block | gating | FILE | skill |
 | `frontmatter/format-valid` | block | gating | FILE | skill |
 | `frontmatter/near-miss-key` | block | provisional | FILE | skill,command,agent |
+| `frontmatter/unknown-key` | advice | advisory | FILE | skill |
 | `harness/host-file-dest-collision` | block | provisional | FILE | harness |
 | `harness/image-unpinned` | policy | provisional | FILE | harness |
 | `harness/output-contract-instructed` | block | provisional | PAIRWISE | harness |
@@ -166,6 +170,7 @@ and verified against the registry in CI. Do not edit it by hand.
 | `hooks/local-settings-committed` | block | gating | FILE_FS | hooks |
 | `hooks/matcher-matches-no-tool` | block | provisional | FILE | hooks |
 | `hooks/network-access` | signal | advisory | FILE | hooks |
+| `hooks/permission-ask-shadowed` | block | provisional | FILE | hooks |
 | `hooks/permission-contradiction` | block | gating | FILE | hooks |
 | `hooks/permission-prompt-disabled` | policy | gating | FILE | hooks |
 | `hooks/pre-trust-permissions` | policy | provisional | FILE | hooks |
@@ -228,6 +233,7 @@ OC = OpenCode, CX = Codex.
 | `agent/referenced-skills-exist` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `agent/tools-disallowed-overlap` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `claude-md/include-exists` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `claude-md/references-nonexistent-command` | ✓ | — | — | — | — | — | — |
 | `claude-md/skill-duplication` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `command/allowed-tools-coverage` | ✓ | — | — | — | — | — | — |
 | `command/description-quality` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -258,6 +264,7 @@ OC = OpenCode, CX = Codex.
 | `frontmatter/description-required` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `frontmatter/format-valid` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `frontmatter/near-miss-key` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `frontmatter/unknown-key` | ✓ | — | — | — | — | — | — |
 | `harness/host-file-dest-collision` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `harness/image-unpinned` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `harness/output-contract-instructed` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -274,6 +281,7 @@ OC = OpenCode, CX = Codex.
 | `hooks/local-settings-committed` | ✓ | — | — | — | — | — | — |
 | `hooks/matcher-matches-no-tool` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `hooks/network-access` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `hooks/permission-ask-shadowed` | ✓ | — | — | — | — | — | — |
 | `hooks/permission-contradiction` | ✓ | — | — | — | — | — | — |
 | `hooks/permission-prompt-disabled` | ✓ | — | — | — | — | — | — |
 | `hooks/pre-trust-permissions` | ✓ | — | — | — | — | — | — |
@@ -329,7 +337,8 @@ These rules run against every discovered skill. Applies to: CC, CU, CP.
 | `frontmatter/description-required` | frontmatter | The `description` field must exist in SKILL.md frontmatter. The AI assistant uses this to decide when to load the skill, so without it the skill is invisible. | SKILL.md has `---` frontmatter but no `description:` key | YAML field check |
 | `frontmatter/description-quality` | frontmatter | Enforces the portable Agent Skills 1,024-character description limit. Semantic routing quality is handled by LLM review. | A description longer than 1,024 characters | Length check |
 | `frontmatter/format-valid` | frontmatter | Validates portable Agent Skills frontmatter: required name/description, name syntax and directory match, compatibility, metadata, and experimental allowed-tools types. | `name: Wrong_Name` or `metadata` with non-string values | YAML parsing + Agent Skills schema checks |
-| `frontmatter/near-miss-key` | frontmatter | A frontmatter key that differs from a key the client reads only by case or separator (`allowed_tools`, `Description`) is ignored silently. Claude Code components only; keys outside the documented set are not findings. | `allowed_tools: Read` in a skill | Normalized key comparison |
+| `frontmatter/near-miss-key` | frontmatter | A frontmatter key that differs from a key the client reads only by case or separator (`allowed_tools`, `Description`) is ignored silently. Claude Code components only; other keys outside the documented set are left to `frontmatter/unknown-key`. | `allowed_tools: Read` in a skill | Normalized key comparison |
+| `frontmatter/unknown-key` | frontmatter | A top-level skill frontmatter key that Claude Code does not read and the Agent Skills spec does not define is ignored without an error. A key that resembles a known one (or a known alias such as `tools` for `allowed-tools`) is a warning with a "did you mean"; any other unknown key is info, since custom data belongs under `metadata`. Skills under `.claude/skills/` only: silent when the client is unknown. Case and separator variants are left to `frontmatter/near-miss-key`; keys under `metadata` are never reported. | `tools: Bash` or `licence: MIT` in a skill | Known-key set + alias table + `difflib` |
 | `frontmatter/allowed-tools-case` | frontmatter | A tool entry that matches a built-in tool name only case-insensitively (`bash`, `read`) grants or denies nothing, because tool names are case-sensitive. Skips `mcp__` entries and unknown names. | `allowed-tools: read bash` | Case-insensitive match against `data/tool_names.json` |
 | `content/duplicate-detection` | content | Finds skills that are near-copies of each other. Duplicates waste context window space and can cause conflicting behavior. | Two skills both explaining "how to write tests" with 85% text overlap | TF-IDF cosine similarity |
 | `content/broken-references` | content | File paths mentioned in the skill body must actually exist on disk. Advisory (not a gate): extracting path-shaped strings from prose is not a filesystem fact. Backtick paths after `e.g.` / `for example` are ignored; a real path before those markers is still checked. A missing markdown link target or a path under the skill's own `scripts/`, `references/` or `assets/` is an error; any other missing path (`output/score.json`) is a warning, since the skill may create it at run time. | Skill says `See scripts/deploy.sh` but that file was deleted | Path resolution + existence check |
@@ -396,6 +405,7 @@ These rules run against the project's root system instruction file. Applies to: 
 | Rule | Type | What it does | Example | Built with |
 |------|------|-------------|---------|------------|
 | `claude-md/skill-duplication` | content | System instructions should not repeat what's already in a skill. Duplicated content wastes tokens every session (system instructions are always loaded, skills are on-demand). | CLAUDE.md has a "Testing" section that's 80% identical to the `testing` skill | TF-IDF similarity |
+| `claude-md/references-nonexistent-command` | content | The root `CLAUDE.md` tells the agent to invoke a slash command (`run /lint-all`) that matches no command or skill in the repository and no Claude Code built-in. The file is loaded into every session, so unless a plugin or user-level configuration provides the command, the instruction points at nothing. Heuristic, so advice only and deliberately narrow: a `/name` counts only directly after an invocation verb; paths, URLs, routes, dotted names, globs, `/plugin:command`, code fences, block quotes, quoted text, names that are top-level repository entries and names the file itself catalogs (a list item, table row or heading that opens with `/name`) are skipped, and so are nested context files and a repository whose settings enable plugins. Info instead of warning when the repository defines no command or skill at all. Claude Code only. | "Before committing, run /lint-all" with no `lint-all` command or skill | Invocation-tier reference extraction + component index + `data/builtins.json` |
 
 ## MCP configuration (.mcp.json, .cursor/mcp.json, .vscode/mcp.json)
 
@@ -455,6 +465,7 @@ These rules analyze relationships between multiple components. They run once per
 | `cross/duplicate-skill-id` | cross_component | Flags one skill ID resolving to divergent SKILL.md bodies across discovery roots. | `.agents/skills/review` and `.codex/skills/review` contain different instructions | Setup-wide identity comparison |
 | `cross/overpermissive-grants` | security | Flags `permissions.allow` entries in settings.json (and settings.local.json) that pre-approve arbitrary command execution: `Bash(*)`, bare tool names like `Bash` or `Edit`, and wildcard grants on commands that run arbitrary code (`awk`, `sed`, `find`, `python`, `perl`, `node`, `npx`, `xargs`, `env`, `docker`, `curl`, and others). A short prefix is not itself reported: `Bash(git:*)` is silent, `Bash(awk:*)` is not. | `permissions.allow` contains `Bash(python:*)`, which is `python -c anything` behind a scoped-looking entry | Explicit arbitrary-execution command list |
 | `hooks/permission-contradiction` | cross_component | Flags a `permissions.allow` entry that a `permissions.deny` entry also matches. Deny wins, so the allow is dead configuration and the author's mental model of what is permitted is wrong. | `allow: ["Bash(git commit:*)"]` with `deny: ["Bash(git:*)"]` | Grant pattern containment |
+| `hooks/permission-ask-shadowed` | cross_component | Flags a `permissions.allow` entry that a `permissions.ask` entry also matches (the same entry, a bare tool name, or a broader pattern). Claude Code evaluates deny, then ask, then allow, and the first match decides, so the allow entry never auto-approves: the user is still prompted. Containment follows the documented matching and is reported only where it can be shown: `Bash(rm:*)` covers `Bash(rm -rf build)` but not `Bash(rmdir:*)`; a narrower ask (`allow: Bash(git:*)`, `ask: Bash(git push:*)`) is the normal carve-out and is not reported. An allow entry that a deny entry also covers is reported by `hooks/permission-contradiction` only. | `allow: ["Bash(git status)"]` with `ask: ["Bash(git:*)"]` | Grant pattern containment |
 | `hooks/permission-prompt-disabled` | security | Flags committed settings that remove the human from the loop for every user of the repository: `permissions.defaultMode` set to `bypassPermissions`, `dontAsk`, or `acceptEdits`; `enableAllProjectMcpServers: true`; `skipDangerousModePermissionPrompt: true`. | `{"permissions": {"defaultMode": "bypassPermissions"}}` in project `settings.json` | Key presence |
 | `hooks/local-settings-committed` | structural | Flags a `.claude/settings.local.json` present in the repository tree. It is a per-machine file that Claude Code gitignores on creation; in a shared repo it ships one person's approved grants to every clone. | `.claude/settings.local.json` committed with 40 `permissions.allow` entries | File presence |
 | `mcp/cross-assistant-divergence` | cross_component | Flags an MCP server declared under the same name with a different command, args, URL, or transport in two assistants' configs (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`, `opencode.json`). The MCP counterpart of context-file drift: two assistants run different servers under one name and only one was reviewed. | `.mcp.json` pins `server-filesystem@1.0.0`, `.cursor/mcp.json` runs it unpinned | Pairwise config comparison |

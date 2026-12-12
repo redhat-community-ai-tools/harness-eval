@@ -34,6 +34,14 @@ CI runs the test suite on Python 3.11, 3.12, 3.13 and 3.14 on Linux and on Pytho
 
 Knowledge that decays over time (built-in command lists, tautological pattern definitions) lives in `src/harness_eval/data/` as JSON files. Edit these when Claude Code adds new built-in commands or when model defaults change. No code changes needed.
 
+## Changing JSON output
+
+`--format json` output is a versioned contract with published JSON Schemas
+in `src/harness_eval/data/schemas/`. If a change adds, removes, renames or
+retypes a field, update the schema and `JSON_SCHEMA_VERSION` as described in
+[`docs/json-output.md`](docs/json-output.md#for-contributors).
+`tests/test_json_schema.py` fails when the output and its schema disagree.
+
 ## Adding a new inspection rule
 
 A rule is a Python class that checks one specific thing about one component type. Each rule lives in its own file.

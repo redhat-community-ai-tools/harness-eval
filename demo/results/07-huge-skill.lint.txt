@@ -46,10 +46,10 @@ Inspection Results:
                  Fix: Split the skill into smaller focused skills, or trim low-value content.
         WARNING  token-budget: SKILL.md is 976 lines — Anthropic recommends keeping SKILL.md under 500 lines
                  Fix: Split the skill into smaller focused skills, or trim low-value content.
-    pr-review                                PASS (13 rules)
-      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
-    release-notes                            PASS (13 rules)
-      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+    pr-review                                PASS (14 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description, unknown-key
+    release-notes                            PASS (14 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description, unknown-key
 
   Hooks (1)
   ────────────────────────────────────────────────────────
@@ -57,8 +57,8 @@ Inspection Results:
 
   CLAUDE.md (1)
   ────────────────────────────────────────────────────────
-    CLAUDE.md                                PASS (1 rules)
-      checked: skill-duplication
+    CLAUDE.md                                PASS (2 rules)
+      checked: skill-duplication, references-nonexistent-command
 
   MCP Configs (1)
   ────────────────────────────────────────────────────────
@@ -75,5 +75,5 @@ Uncategorized Files (security-only rules applied):
 
 ---
 Evaluated with: harness-eval v8.1.0 (cli)
-Duration: 0.0s | Components: 7 | Rules: 41
-Fingerprint: d32852a242ad | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8
+Duration: 0.0s | Components: 7 | Rules: 45
+Fingerprint: d32852a242ad | Revision: (your git commit) | Rules digest: a94a398a2915

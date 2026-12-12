@@ -1,0 +1,752 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/redhat-community-ai-tools/harness-eval/main/src/harness_eval/data/schemas/harness-lint.schema.json",
+  "title": "harness-eval harness-lint --format json",
+  "description": "Output of `harness-eval harness-lint PATH --format json`. A directory, URL or zip target gives a directory report; a single file gives a file report.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/directory_report"
+    },
+    {
+      "$ref": "#/$defs/file_report"
+    }
+  ],
+  "$defs": {
+    "component": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules": {
+          "description": "Every rule that ran on the component.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "string"
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              }
+            },
+            "required": [
+              "rule",
+              "result"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "status",
+        "errors",
+        "warnings",
+        "rules",
+        "findings"
+      ],
+      "additionalProperties": true
+    },
+    "directory_report": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "$ref": "#/$defs/schema_version"
+        },
+        "setup": {
+          "type": "string"
+        },
+        "detected_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "component_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "total_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "always_loaded": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "on_demand": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "always_loaded_ratio": {
+              "type": "number",
+              "minimum": 0
+            },
+            "by_type": {
+              "description": "Tokens per component type.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "heaviest": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "total_tokens",
+            "always_loaded",
+            "on_demand",
+            "always_loaded_ratio",
+            "by_type",
+            "heaviest"
+          ],
+          "additionalProperties": true
+        },
+        "triggers": {
+          "type": "object",
+          "properties": {
+            "skill_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "with_description": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "missing_use_when": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "overlaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "string"
+                  },
+                  "b": {
+                    "type": "string"
+                  },
+                  "similarity": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "similarity"
+                ],
+                "additionalProperties": true
+              }
+            }
+          },
+          "required": [
+            "skill_count",
+            "with_description",
+            "missing_use_when",
+            "overlaps"
+          ],
+          "additionalProperties": true
+        },
+        "dependencies": {
+          "type": "object",
+          "properties": {
+            "total_edges": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "broken": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source",
+                  "target"
+                ],
+                "additionalProperties": true
+              }
+            }
+          },
+          "required": [
+            "total_edges",
+            "broken"
+          ],
+          "additionalProperties": true
+        },
+        "findings": {
+          "description": "System-level findings, as sentences.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inspection": {
+          "description": "`summary` plus one array per component type that was inspected. A type with no component has no key.",
+          "type": "object",
+          "properties": {
+            "summary": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "errors": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "warnings": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "total",
+                "errors",
+                "warnings"
+              ],
+              "additionalProperties": true
+            },
+            "skill": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "command": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "hooks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "claude_md": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "agent": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "config": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "mcp_config": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "harness": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "rule": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "output_style": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            },
+            "uncategorized": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/component"
+              }
+            }
+          },
+          "required": [
+            "summary"
+          ],
+          "additionalProperties": true
+        },
+        "uncategorized_files": {
+          "description": "Present only when such files were found.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "inline_suppressed": {
+          "description": "Findings hidden by evaluator-ignore comments in the scanned files.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "show_suppressed": {
+          "description": "True when --show-suppressed listed those findings.",
+          "type": "boolean"
+        },
+        "fixable_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixed_count": {
+          "description": "Present only with --fix.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_fixed": {
+          "description": "Present only with --fix.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "since": {
+          "$ref": "#/$defs/since"
+        }
+      },
+      "required": [
+        "schema_version",
+        "setup",
+        "detected_tools",
+        "component_count",
+        "budget",
+        "triggers",
+        "dependencies",
+        "findings",
+        "inspection",
+        "metadata",
+        "inline_suppressed",
+        "show_suppressed",
+        "fixable_count"
+      ],
+      "additionalProperties": true
+    },
+    "effect": {
+      "description": "What a finding from the rule means; see docs/rule-taxonomy.md.",
+      "type": "string",
+      "enum": [
+        "block",
+        "policy",
+        "signal",
+        "advice"
+      ]
+    },
+    "evidence": {
+      "description": "What the scan was computed from. Two runs with the same fingerprint, revision and digests are the same evaluation.",
+      "type": "object",
+      "properties": {
+        "setup_fingerprint": {
+          "type": "string"
+        },
+        "scan_root": {
+          "type": "string"
+        },
+        "vcs": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "remote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "revision",
+            "remote"
+          ],
+          "additionalProperties": true
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "target_rules_loaded": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "digest",
+            "count",
+            "target_rules_loaded"
+          ],
+          "additionalProperties": true
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "preset": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset",
+            "digest"
+          ],
+          "additionalProperties": true
+        },
+        "baseline": {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "suppressed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "digest",
+            "suppressed"
+          ],
+          "additionalProperties": true
+        },
+        "inline_suppressions": {
+          "type": "object",
+          "properties": {
+            "suppressed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "suppressed",
+            "shown"
+          ],
+          "additionalProperties": true
+        },
+        "inventory": {
+          "type": "object",
+          "properties": {
+            "files": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "excludes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limits": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "files",
+            "excludes",
+            "limits"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "setup_fingerprint",
+        "scan_root",
+        "vcs",
+        "rules",
+        "config",
+        "baseline",
+        "inline_suppressions",
+        "inventory"
+      ],
+      "additionalProperties": true
+    },
+    "file_report": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "$ref": "#/$defs/schema_version"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "description": "`<component type>/<name>`.",
+                "type": "string"
+              },
+              "tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "errors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "warnings": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/finding"
+                }
+              }
+            },
+            "required": [
+              "target",
+              "tokens",
+              "errors",
+              "warnings",
+              "findings"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "inline_suppressed": {
+          "description": "Findings hidden by evaluator-ignore comments in the scanned files.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "show_suppressed": {
+          "description": "True when --show-suppressed listed those findings.",
+          "type": "boolean"
+        },
+        "fixable_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixed_count": {
+          "description": "Present only with --fix.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_fixed": {
+          "description": "Present only with --fix.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "since": {
+          "$ref": "#/$defs/since"
+        }
+      },
+      "required": [
+        "schema_version",
+        "results",
+        "metadata",
+        "inline_suppressed",
+        "show_suppressed",
+        "fixable_count"
+      ],
+      "additionalProperties": true
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "message": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suggestion": {
+          "type": "string"
+        },
+        "data": {
+          "description": "Structured values the message was built from; keys vary by rule.",
+          "type": "object"
+        },
+        "message_id": {
+          "type": "string"
+        },
+        "rule_effect": {
+          "$ref": "#/$defs/effect"
+        },
+        "source_tool": {
+          "type": "string"
+        },
+        "suppressed": {
+          "description": "Present only with --show-suppressed, on a finding an evaluator-ignore comment hid.",
+          "const": true
+        }
+      },
+      "required": [
+        "rule",
+        "severity",
+        "message",
+        "file"
+      ],
+      "additionalProperties": true
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "harness-eval package version (not the schema version).",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "components_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invocation_source": {
+          "type": "string"
+        },
+        "rules_checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "llm_calls_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "llm_calls_succeeded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "required": [
+        "version",
+        "duration_seconds",
+        "components_scanned",
+        "invocation_source"
+      ],
+      "additionalProperties": true
+    },
+    "schema_version": {
+      "description": "Version of this document's shape, MAJOR.MINOR. A consumer written for 1.0 reads every 1.x document; see docs/json-output.md.",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    },
+    "since": {
+      "description": "Present only with --since REF.",
+      "type": "object",
+      "properties": {
+        "ref": {
+          "description": "The --since argument as given.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The commit it resolved to.",
+          "type": "string"
+        },
+        "suppressed": {
+          "description": "Findings hidden because they already existed there.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ref",
+        "revision",
+        "suppressed"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

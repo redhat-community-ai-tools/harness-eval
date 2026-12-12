@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 _STOPWORDS = frozenset(
@@ -189,7 +190,7 @@ def _inside_quotes(body: str, pos: int) -> bool:
     return body.count('"', line_start, pos) % 2 == 1
 
 
-def _slash_is_invocation(body: str, match: re.Match[str]) -> bool:
+def _slash_is_invocation(body: str, match: re.Match[str], *, verb_only: bool = False) -> bool:
     """Decide whether a ``/name`` token is an invocation or a bare mention.
 
     A slash token is an invocation when it follows an invocation verb in the
@@ -208,8 +209,34 @@ def _slash_is_invocation(body: str, match: re.Match[str]) -> bool:
     window = body[max(0, start - 40) : start]
     if _INVOKE_VERB_RE.search(window):
         return True
+    if verb_only:
+        return False
     at_line_start = start == 0 or "\n" in window or window.strip() == ""
     return bool(_LINE_START_RE.search(window)) and at_line_start
+
+
+def iter_slash_invocations(body: str, *, verb_only: bool = False) -> Iterator[tuple[str, int]]:
+    """Yield ``(name, offset)`` for each ``/name`` token written as an invocation.
+
+    The same tier :func:`extract_references` builds edges from, for callers
+    that need to know where the token is: after an invocation verb or opening
+    a line or list item, not a path, not quoted display text, not phrasing
+    addressed to the human operator. ``offset`` is the position of the slash.
+    With ``verb_only`` a token that merely opens a line or list item is left
+    out, which is the right reading for prose that also lists routes and
+    directories (``- /src``).
+    """
+    for match in _SLASH_CMD_RE.finditer(body):
+        name = match.group(1)
+        if _followed_by_extension(body, match):
+            continue
+        if not _slash_is_invocation(body, match, verb_only=verb_only):
+            continue
+        if name.lower() in _STOPWORDS or len(name) <= 1:
+            continue
+        if _is_human_directed(body, match.start(), match.end()):
+            continue
+        yield name, match.start()
 
 
 def extract_mentions(body: str, own_name: str) -> set[str]:
@@ -244,19 +271,7 @@ def extract_references(body: str, own_name: str) -> set[str]:
     if not body:
         return refs
 
-    for match in _SLASH_CMD_RE.finditer(body):
-        name = match.group(1)
-        if _followed_by_extension(body, match):
-            continue
-        if not _slash_is_invocation(body, match):
-            continue
-        if (
-            name != own_name
-            and name.lower() not in _STOPWORDS
-            and len(name) > 1
-            and not _is_human_directed(body, match.start(), match.end())
-        ):
-            refs.add(name)
+    refs.update(name for name, _ in iter_slash_invocations(body) if name != own_name)
 
     for pattern in (_DECL_COLON_RE, _DECL_SPACE_RE):
         for match in pattern.finditer(body):

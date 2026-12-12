@@ -8,6 +8,7 @@ from typing import Any
 
 from harness_eval.analysis.system import SystemReport
 from harness_eval.inspection.types import Finding, InspectionResult, finding_data_field
+from harness_eval.output.schema import JSON_SCHEMA_VERSION
 
 
 def _get_type_display(detected_tools: tuple[str, ...] = ()) -> dict[str, str]:
@@ -367,6 +368,7 @@ def format_json(
 ) -> str:
     """Format a full assessment report as JSON."""
     output = {
+        "schema_version": JSON_SCHEMA_VERSION,
         "setup": system.setup_name,
         "detected_tools": list(system.detected_tools),
         "component_count": system.component_count,
@@ -446,6 +448,7 @@ def format_report_card(
     grade = _compute_grade(total_errors, total_warnings)
 
     return {
+        "schema_version": JSON_SCHEMA_VERSION,
         "verdict": verdict,
         "grade": grade,
         "certification": certification,

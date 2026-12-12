@@ -50,6 +50,7 @@ from harness_eval.cli._helpers import (
 )
 from harness_eval.core.types import ComponentType
 from harness_eval.inspection.types import Finding, InspectionResult, Severity, finding_data_field
+from harness_eval.output.schema import JSON_SCHEMA_VERSION
 
 EXIT_PASS = 0
 EXIT_FAIL = 1
@@ -294,6 +295,7 @@ def _coverage(
 
 def format_json(report: AutonomyReport, setup_name: str) -> str:
     out: dict[str, Any] = {
+        "schema_version": JSON_SCHEMA_VERSION,
         "command": "harness-autonomy",
         "setup": setup_name,
         "verdict": report.verdict,
