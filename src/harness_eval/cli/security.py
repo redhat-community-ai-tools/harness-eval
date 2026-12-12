@@ -22,6 +22,14 @@ from harness_eval.cli._helpers import (
     since_option,
     suppression_notice,
 )
+from harness_eval.cli._target import (
+    ScanTargetType,
+    open_target,
+    reject_for_fetched_target,
+    relabel_results,
+    relabel_sarif,
+    subdir_option,
+)
 from harness_eval.core.setup import discover_setup
 from harness_eval.core.types import ParsedComponent
 from harness_eval.inspection.types import (
@@ -390,7 +398,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
 
 
 @cli.command("harness-security")
-@click.argument("path", type=click.Path(exists=True))
+@click.argument("path", type=ScanTargetType())
 @click.option(
     "--format", "fmt", type=click.Choice(["terminal", "json", "sarif"]), default="terminal"
 )
@@ -459,6 +467,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@subdir_option
 @show_suppressed_option
 @since_option
 @exclude_option
@@ -479,6 +488,7 @@ def eval_setup_security(
     recursive: bool,
     enforce: str | None,
     baseline_path: str | None,
+    subdir: str | None,
     show_suppressed: bool,
     since_ref: str | None,
     exclude: tuple[str, ...],
@@ -492,7 +502,12 @@ def eval_setup_security(
     Heuristic findings are claims to read, not verdicts; this command never
     decides a merge on its own (see harness-autonomy). Findings that
     evaluator-ignore comments in the scanned files suppressed are counted;
-    --show-suppressed lists them and counts them toward --fail-on-*."""
+    --show-suppressed lists them and counts them toward --fail-on-*.
+
+    \b
+    PATH is a local directory, a .zip file, or an https:// URL: a Git
+    repository (shallow clone of the default branch) or a .zip download.
+    Add --subdir to scan one directory inside a URL or zip target."""
     if enforce and (fail_on_error or fail_on_warning):
         raise click.UsageError(
             "--enforce is mutually exclusive with --fail-on-error and --fail-on-warning"
@@ -502,11 +517,12 @@ def eval_setup_security(
     from harness_eval.config.presets import security_rules as _security_rules
     from harness_eval.inspection.engine import inspect_setup
 
-    target = Path(path)
     limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
+    reject_for_fetched_target(path, since=since_ref, verify_secrets=verify_secrets)
+    target = open_target(path, subdir, limits)
     setup = discover_setup(
-        name=target.name,
-        path=path,
+        name=target.setup_name,
+        path=str(target.path),
         user_config_dir=user_config,
         recursive=recursive,
         exclude=exclude,
@@ -522,6 +538,7 @@ def eval_setup_security(
     results = inspect_setup(setup, security_rules)
     if show_suppressed:
         results = include_suppressed(results)
+    results = relabel_results(results, target)
 
     if baseline_path:
         import json as _json_bl
@@ -540,7 +557,7 @@ def eval_setup_security(
 
         def _scan_at_ref(base: Path) -> list[InspectionResult]:
             base_setup = discover_setup(
-                name=target.name,
+                name=target.setup_name,
                 path=str(base),
                 user_config_dir=user_config,
                 recursive=recursive,
@@ -553,7 +570,7 @@ def eval_setup_security(
 
         results, since = apply_since(
             results,
-            target,
+            target.path,
             since_ref,
             _scan_at_ref,
             exclude=exclude,
@@ -564,7 +581,7 @@ def eval_setup_security(
         # and only to the provider that issued its format.
         from harness_eval.inspection.secret_verify import verify_results
 
-        root = target.resolve()
+        root = target.path.resolve()
         results = verify_results(results, root if root.is_dir() else root.parent)
 
     rubric_results = []
@@ -725,7 +742,9 @@ def eval_setup_security(
     if fmt == "sarif":
         from harness_eval.output.sarif import format_sarif
 
-        sarif_doc = format_sarif(results, sec_metadata, show_suppressed=show_suppressed)
+        sarif_doc = relabel_sarif(
+            format_sarif(results, sec_metadata, show_suppressed=show_suppressed), target
+        )
         if since is not None:
             sarif_doc["runs"][0].setdefault("properties", {})["harnessEval.since"] = since
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)

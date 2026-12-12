@@ -6,8 +6,9 @@ harness-eval is a static analysis tool for AI agent setups: instruction files,
 skills, commands, hooks, agents, MCP configurations and pipeline harnesses. It
 auto-detects the tools a repository uses (Claude Code, Cursor, Copilot,
 Gemini CLI, Codex, OpenCode, Windsurf, Cline, fullsend), builds one component
-graph across them, and runs deterministic rules against it. No LLM, no network,
-same answer every run.
+graph across them, and runs deterministic rules against it. No LLM and no
+network (unless you give `harness-lint` or `harness-security` an `https://` URL
+to fetch, or opt into a networked check); the same answer every run.
 
 Every rule declares its **effect** — what a finding means — and the four
 commands select on that declaration:
@@ -63,7 +64,12 @@ the host OS or the AI runtime itself.
 
 ## Network use
 
-Every command is offline unless one of these opt-in flags is passed:
+Every command is offline on a local target unless one of these opt-in flags
+is passed. Separately, `harness-lint` and `harness-security` fetch a target
+given as an `https://` URL (a shallow `git clone` or a zip download, HTTPS
+only) into a temporary directory that is deleted after the scan; nothing
+fetched is executed, and `--fix`, `--watch`, `--rules-from-target`, `--since`
+and `--verify-secrets` are refused for such a target.
 
 - `harness-security --cve` sends dependency names and versions to OSV.dev.
 - `harness-security --review` (and `harness-review`) sends component text to

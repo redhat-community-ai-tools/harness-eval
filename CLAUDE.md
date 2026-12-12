@@ -39,9 +39,9 @@ The most common CI failure is forgetting `ruff format`. The security gate blocks
 ## Project structure
 
 - `src/harness_eval/` - main package
-  - `cli/` - Click CLI package (`autonomy.py`, `gate.py`, `security.py`, `lint.py`, `review.py`, `doctor.py`, `baseline.py`, `rules.py`)
+  - `cli/` - Click CLI package (`autonomy.py`, `gate.py`, `security.py`, `lint.py`, `review.py`, `doctor.py`, `baseline.py`, `rules.py`; `_target.py` resolves a URL or zip target)
   - `config/` - severity presets (recommended/strict) and the effect-derived rule sets each command runs
-  - `core/` - setup discovery, fingerprinting, component types
+  - `core/` - setup discovery, fingerprinting, component types; `remote.py` fetches URL and zip targets safely
     - `discoverers/` - per-tool discoverer classes (`ToolDiscoverer` ABC); add new assistants here
   - `inspection/` - static analysis: parsers, lint engine, 93 rules, suppression, auto-fix
     - `rules/security/_shared.py` - shared scanning logic used by security rules across component types

@@ -36,6 +36,14 @@ All notable changes to this project will be documented in this file.
   `harness-autonomy` lists those findings, marked as suppressed
   (`"suppressed": true` in JSON, an `inSource` SARIF suppression), and counts
   them toward `--fail-on-*`, `--enforce strict` and the autonomy verdict.
+- `harness-security` and `harness-lint` scan a skill or setup before it lands
+  in your project: the target can be an `https://` Git URL (shallow clone),
+  an `https://` URL ending in `.zip`, or a local `.zip`, and `--subdir DIR`
+  scans one directory inside it. Only `https://` is accepted. Git runs without
+  a shell, hooks, submodules, symlinks or non-HTTPS transports; zip members
+  are checked for absolute paths, `..`, symlinks and the scan limits before
+  any write. The temporary copy is always deleted, and reports name the URL
+  or zip with paths relative to the scanned root.
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
