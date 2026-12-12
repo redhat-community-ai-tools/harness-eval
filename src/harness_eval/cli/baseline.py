@@ -69,7 +69,7 @@ def create_baseline_cmd(
     results = inspect_setup(setup, config_rules)
     baseline = create_baseline(results)
 
-    Path(output).write_text(json.dumps(baseline, indent=2))
+    Path(output).write_text(json.dumps(baseline, indent=2), encoding="utf-8")
 
     total = len(baseline["findings"])
     click.echo(f"Baseline created with {total} finding(s): {output}")

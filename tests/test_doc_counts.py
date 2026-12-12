@@ -57,7 +57,7 @@ class TestRuleCountDrift:
             path = ROOT / rel_path
             if not path.exists():
                 continue
-            for lineno, line in enumerate(path.read_text().splitlines(), 1):
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if SECURITY_RULES_PATTERN.search(line):
                     continue
                 for match in TOTAL_RULES_PATTERN.finditer(line):
@@ -75,7 +75,7 @@ class TestRuleCountDrift:
             path = ROOT / rel_path
             if not path.exists():
                 continue
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             for match in SECURITY_RULES_PATTERN.finditer(text):
                 documented = int(match.group(1))
                 assert documented == security, (
@@ -89,7 +89,7 @@ class TestReadmeBadge:
         total, _ = _get_rule_counts()
         readme = ROOT / "README.md"
         badge_pattern = re.compile(r"rules-(\d+)-blue")
-        for line in readme.read_text().splitlines():
+        for line in readme.read_text(encoding="utf-8").splitlines():
             m = badge_pattern.search(line)
             if m:
                 assert int(m.group(1)) == total, (
@@ -104,7 +104,7 @@ class TestRulesReferenceCompleteness:
         rules_ref = ROOT / "docs" / "rules-reference.md"
         if not rules_ref.exists():
             return
-        content = rules_ref.read_text()
+        content = rules_ref.read_text(encoding="utf-8")
         all_rules = get_all_rules()
         missing = []
         for rule in all_rules:
@@ -121,7 +121,7 @@ class TestGeneratedTierScopeTables:
 
     def test_rules_reference_table_current(self) -> None:
         gen = _load_gen_module()
-        content = (ROOT / "docs" / "rules-reference.md").read_text()
+        content = (ROOT / "docs" / "rules-reference.md").read_text(encoding="utf-8")
         assert gen.render_rule_table() in content, (
             "docs/rules-reference.md tier/scope table is stale. "
             "Run: uv run scripts/gen_rules_reference.py"
@@ -129,7 +129,7 @@ class TestGeneratedTierScopeTables:
 
     def test_readme_count_tables_current(self) -> None:
         gen = _load_gen_module()
-        readme = (ROOT / "README.md").read_text()
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
         assert gen.render_tier_counts() in readme, (
             "README.md tier counts are stale. Run: uv run scripts/gen_rules_reference.py"
         )
@@ -142,7 +142,7 @@ class TestGeneratedTierScopeTables:
 
     def test_autonomy_rule_table_current(self) -> None:
         gen = _load_gen_module()
-        content = (ROOT / "docs" / "rules-reference.md").read_text()
+        content = (ROOT / "docs" / "rules-reference.md").read_text(encoding="utf-8")
         assert gen.render_autonomy_rules() in content, (
             "docs/rules-reference.md autonomy table is stale. "
             "Run: uv run scripts/gen_rules_reference.py"
@@ -150,7 +150,7 @@ class TestGeneratedTierScopeTables:
 
     def test_tool_matrix_current(self) -> None:
         gen = _load_gen_module()
-        content = (ROOT / "docs" / "rules-reference.md").read_text()
+        content = (ROOT / "docs" / "rules-reference.md").read_text(encoding="utf-8")
         assert gen.render_tool_matrix() in content, (
             "docs/rules-reference.md tool matrix is stale. "
             "Run: uv run scripts/gen_rules_reference.py"
@@ -162,7 +162,7 @@ class TestDiscoveryTable:
 
     def test_readme_discovery_table_current(self) -> None:
         gen = _load_gen_module()
-        readme = (ROOT / "README.md").read_text()
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
         expected = gen.render_discovery_table()
         assert expected in readme, (
             "README.md discovery table is stale. Run: uv run scripts/gen_rules_reference.py"

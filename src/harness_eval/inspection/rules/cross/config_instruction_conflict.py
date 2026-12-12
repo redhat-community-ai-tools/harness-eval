@@ -44,7 +44,7 @@ def _parse_deny_entries(settings_files: list[Path]) -> list[tuple[str, str, str]
     entries: list[tuple[str, str, str]] = []
     for settings_path in settings_files:
         try:
-            data = json.loads(settings_path.read_text())
+            data = json.loads(settings_path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             continue
         permissions = data.get("permissions", {})

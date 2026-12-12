@@ -261,7 +261,7 @@ def eval_setup_lint(
 
             from harness_eval.baseline import filter_baselined
 
-            bl_data = _json_bl.loads(Path(baseline_path).read_text())
+            bl_data = _json_bl.loads(Path(baseline_path).read_text(encoding="utf-8"))
             before = sum(len(r.diagnostics) for r in results)
             results = filter_baselined(results, bl_data)
             baseline_suppressed = before - sum(len(r.diagnostics) for r in results)
@@ -458,7 +458,7 @@ def eval_setup_lint(
         from harness_eval.output.report import format_report_card
 
         card = format_report_card(results)
-        Path(report_card_path).write_text(json_mod.dumps(card, indent=2))
+        Path(report_card_path).write_text(json_mod.dumps(card, indent=2), encoding="utf-8")
         cert = card.get("certification", {})
         tier = cert.get("tier", "NONE")
         click.echo(f"\nCertification: {tier}")

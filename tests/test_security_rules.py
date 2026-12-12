@@ -38,7 +38,8 @@ def _write_skill(skill_dir: Path, body: str = "", py_content: str | None = None)
         # Test Skill
 
         {body}
-        """)
+        """),
+        encoding="utf-8",
     )
     if py_content is not None:
         scripts_dir = skill_dir / "scripts"

@@ -158,7 +158,7 @@ class TestLintOutputFlag:
         )
         assert result.exit_code == 0
         assert output_file.exists()
-        content = output_file.read_text()
+        content = output_file.read_text(encoding="utf-8")
         assert len(content) > 0
 
     def test_json_output_still_works(self, tmp_path: Path) -> None:
@@ -205,7 +205,7 @@ class TestLintOutputFlag:
         )
         assert result.exit_code == 0
         assert output_file.exists()
-        content = output_file.read_text()
+        content = output_file.read_text(encoding="utf-8")
         assert len(content) > 0
 
 

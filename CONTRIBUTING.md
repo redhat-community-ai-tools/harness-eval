@@ -24,6 +24,12 @@ Pre-commit also runs **gitleaks** (secret scanning) and **bandit** (Python secur
 
 Run the CI check commands listed in [CLAUDE.md](CLAUDE.md#before-committing). All harness gates must pass.
 
+CI runs the test suite on Python 3.11, 3.12, 3.13 and 3.14 on Linux and on Python 3.12 on Windows, then applies the coverage threshold to all of those runs combined. To try another interpreter locally: `uv run --python 3.14 --extra dev pytest tests/ -q`. Keep code and tests portable:
+
+- Name the encoding for every text file: `read_text(encoding="utf-8")`, `write_text(..., encoding="utf-8")`, `open(..., encoding="utf-8")`. The default is the locale code page on Windows. `tests/test_text_encoding.py` enforces this for `src/`.
+- Compare paths with `Path.as_posix()` or `Path.parts`, not by searching a `str(path)` for `/`.
+- Skip a test on Windows (`pytest.mark.skipif(sys.platform == "win32", reason=...)`) only when what it tests does not exist there, never because it fails.
+
 ## Versioned data files
 
 Knowledge that decays over time (built-in command lists, tautological pattern definitions) lives in `src/harness_eval/data/` as JSON files. Edit these when Claude Code adds new built-in commands or when model defaults change. No code changes needed.

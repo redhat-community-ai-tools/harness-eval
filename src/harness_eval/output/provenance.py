@@ -163,7 +163,9 @@ def git_remote_url(root: Path | str, remote: str = "origin") -> str | None:
     common = git_dir / "commondir"
     if common.is_file():
         with contextlib.suppress(OSError):
-            candidates.append((git_dir / common.read_text().strip()).resolve() / "config")
+            candidates.append(
+                (git_dir / common.read_text(encoding="utf-8").strip()).resolve() / "config"
+            )
     for cfg in candidates:
         try:
             lines = cfg.read_text(encoding="utf-8", errors="replace").splitlines()

@@ -134,7 +134,8 @@ def test_hook_pattern_covers_all_discoverer_paths(tmp_path: Path) -> None:
         paths = disc.collect_paths(tmp_path, recursive=False)
         for p in paths:
             try:
-                rel = str(p.relative_to(tmp_path))
+                # pre-commit matches `files` against forward-slash paths on every platform
+                rel = p.relative_to(tmp_path).as_posix()
             except ValueError:
                 # user_config_dir paths live outside the repo; hooks never see them
                 continue

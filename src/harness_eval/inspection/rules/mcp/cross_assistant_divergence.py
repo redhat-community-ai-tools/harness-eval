@@ -42,7 +42,7 @@ _COMPARE_KEYS = ("command", "args", "url", "type", "transport")
 
 def _load_servers(path: Path, key: str) -> dict[str, dict[str, Any]] | None:
     try:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return None
     data, _ = parse_config(text)

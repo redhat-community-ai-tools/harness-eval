@@ -32,7 +32,7 @@ def _classes_with_source_tool_guard(path: Path) -> dict[str, str | None]:
     Uses the AST so we correctly associate each guard with its owning class,
     even when multiple rule classes share a file.
     """
-    source = path.read_text()
+    source = path.read_text(encoding="utf-8")
     try:
         tree = ast.parse(source)
     except SyntaxError:

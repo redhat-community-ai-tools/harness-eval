@@ -59,6 +59,20 @@ All notable changes to this project will be documented in this file.
   a full commit id (`github:owner/repo#<sha>`) is no longer reported, and a
   spec the shell computes (`$PKG`, `%PKG%`) is never judged.
 
+### Fixed
+- On Windows, a terminal report sent to a redirected stdout (a pipe, a file,
+  a CI log) ended in a `UnicodeEncodeError` traceback: the report draws
+  box characters that the locale code page cannot encode. A redirected stdout
+  or stderr is now UTF-8 on every platform; a terminal, or an encoding set
+  with `PYTHONIOENCODING`, is kept and shows `?` for what it cannot encode.
+- Text files are read and written as UTF-8 whatever the machine's locale:
+  the `--output`, `--report-card` and `baseline` files, the `--baseline`
+  input, the settings, MCP and dependency files that rules read besides the
+  scanned component, custom YAML rules, and the bundled data and prompt
+  files. On Windows these used the locale code page, so `--output` with a
+  terminal report crashed and non-ASCII content was misread. git's error
+  output from a failed clone is decoded the same way.
+
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and
   `setups/06-hidden-instructions`, and `demo/attack-examples.zip`. The fullsend
