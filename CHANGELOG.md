@@ -29,6 +29,11 @@ All notable changes to this project will be documented in this file.
   to the provider that issued its format (GitHub, Anthropic, OpenAI); other
   values are never sent. A live secret is raised to an error.
 
+- `mcp/dangerous-command`: new rule that flags MCP server commands
+  containing dangerous shell patterns (pipe-to-shell, reverse shells,
+  destructive commands). Reuses the same pattern list as
+  `hooks/dangerous-command` via a shared module (#155).
+
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
   and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
