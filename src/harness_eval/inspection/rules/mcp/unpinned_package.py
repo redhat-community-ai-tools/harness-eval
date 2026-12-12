@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from pathlib import Path
 
 from harness_eval.core.types import ComponentType
@@ -39,6 +40,20 @@ _UVX_VALUE_FLAGS = {
     "--reinstall-package",
 }
 _UVX_COMMANDS = {"uvx"}
+# uv run flags (beyond the uvx ones) whose value is not the command to run.
+_UV_RUN_VALUE_FLAGS = {
+    "--with-editable",
+    "--with-requirements",
+    "--directory",
+    "--project",
+    "--env-file",
+    "--extra",
+    "--group",
+    "--only-group",
+    "--no-group",
+    "--package",
+    "--script",
+}
 _PIPX_COMMAND = "pipx"
 _NPX_VALUE_FLAGS = {"--registry", "--cache", "--userconfig", "--prefix", "--loglevel"}
 
@@ -59,8 +74,15 @@ def _is_local_spec(spec: str) -> bool:
     return spec.startswith((".", "./", "/", "file:"))
 
 
+_GIT_COMMIT_FRAGMENT_RE = re.compile(r"#[0-9a-f]{40}(?:[0-9a-f]{24})?$", re.I)
+
+
 def _is_npx_pinned(spec: str) -> bool:
     if _is_local_spec(spec):
+        return True
+    # A git spec (github:owner/repo#<commit>, git+https://…#<commit>) names one
+    # commit; a branch, tag or semver range after "#" can still move.
+    if ("/" in spec or ":" in spec) and _GIT_COMMIT_FRAGMENT_RE.search(spec):
         return True
     # Require an exact version, not a dist-tag or range. A scoped package starts with
     # "@", which is not a version separator, so look for "@" after position 0.
@@ -190,6 +212,101 @@ def _is_docker_pinned(image: str) -> bool:
     return False
 
 
+_SHELLS = {"sh", "bash", "zsh", "dash", "ash", "ksh"}
+_ENV_ASSIGNMENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+# Operators that separate the simple commands of a ``sh -c`` string. A string
+# with any other shell syntax around the runner is still read command by
+# command; a spec that holds a variable or substitution is never judged.
+_SHELL_SEPARATOR_RE = re.compile(r"&&|\|\||;|\n")
+_SHELL_DYNAMIC_RE = re.compile(r"[$`]|%[A-Za-z_][A-Za-z0-9_]*%")
+_MAX_UNWRAP = 4
+
+
+def _base_name(command: str) -> str:
+    base = command.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if base.endswith((".cmd", ".exe", ".bat")):
+        base = base.rsplit(".", 1)[0]
+    return base
+
+
+def _shell_commands(script: str) -> list[list[str]]:
+    """The simple commands of a ``sh -c`` string, each as an argv list.
+
+    A pipeline is not split: only its first command could be the server, and
+    a runner whose output is piped elsewhere is still the runner.
+    """
+    commands: list[list[str]] = []
+    for segment in _SHELL_SEPARATOR_RE.split(script):
+        segment = segment.split("|", 1)[0].strip()
+        if not segment:
+            continue
+        try:
+            argv = shlex.split(segment)
+        except ValueError:
+            continue  # unbalanced quotes: not something this rule can read
+        if argv and argv[0] == "exec":
+            argv = argv[1:]
+        if argv:
+            commands.append(argv)
+    return commands
+
+
+def _unwrap(parts: list[str], depth: int = 0) -> list[list[str]]:
+    """Argv lists a launch command really runs, with launcher wrappers removed.
+
+    ``cmd /c npx …`` (the usual Windows form), ``env VAR=1 npx …`` and
+    ``sh -c "npx …"`` all start the same package runner as ``npx …``. A
+    command that is not a wrapper comes back unchanged.
+    """
+    if not parts or depth > _MAX_UNWRAP:
+        return [parts] if parts else []
+    base = _base_name(parts[0])
+    rest = parts[1:]
+    if base == "cmd":
+        # cmd [/d] [/s] /c <command…>
+        for i, arg in enumerate(rest):
+            if arg.lower() in {"/c", "/k"}:
+                return _unwrap(rest[i + 1 :], depth + 1)
+            if not arg.startswith("/"):
+                break
+        return [parts]
+    if base == "env":
+        i = 0
+        while i < len(rest):
+            arg = rest[i]
+            if arg in {"-i", "--ignore-environment", "-"} or _ENV_ASSIGNMENT_RE.match(arg):
+                i += 1
+            elif arg in {"-u", "--unset", "-C", "--chdir"}:
+                i += 2
+            else:
+                break
+        if i < len(rest) and not rest[i].startswith("-"):
+            return _unwrap(rest[i:], depth + 1)
+        return [parts]
+    if base in _SHELLS:
+        # sh [-l] -c "<script>"; a flag cluster such as -lc counts.
+        for i, arg in enumerate(rest):
+            if arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:]:
+                if i + 1 < len(rest):
+                    found: list[list[str]] = []
+                    for argv in _shell_commands(rest[i + 1]):
+                        found.extend(_unwrap(argv, depth + 1))
+                    return found
+                break
+            if not arg.startswith("-"):
+                break  # sh script.sh: a local file, not an inline command
+        return [parts]
+    return [parts]
+
+
+def _strip_deno_subpath(spec: str) -> str:
+    """``pkg@1.2.3/sub/path`` -> ``pkg@1.2.3`` (scoped names keep their slash)."""
+    head, at, tail = spec.rpartition("@")
+    if at and head:
+        return f"{head}@{tail.split('/', 1)[0]}"
+    return spec
+
+
 class McpUnpinnedPackage:
     meta = RuleMeta(
         id="mcp/unpinned-package",
@@ -245,36 +362,113 @@ class McpUnpinnedPackage:
                 command = command_value if isinstance(command_value, str) else ""
 
             all_parts = [command] + [str(a) for a in args]
-            cmd_base = command.replace("\\", "/").rsplit("/", 1)[-1]
-            if cmd_base.endswith((".cmd", ".exe")):
-                cmd_base = cmd_base.rsplit(".", 1)[0]
+            for parts in _unwrap(all_parts):
+                self._check_command(context, loc, server_name, parts, shell=parts != all_parts)
 
-            # npx / bunx
-            if cmd_base in _NPX_COMMANDS:
-                self._check_npx(context, loc, server_name, all_parts[1:], cmd_base)
-                continue
+    def _check_command(
+        self, context: RuleContext, loc: Location, server: str, parts: list[str], *, shell: bool
+    ) -> None:
+        """Dispatch one argv list to the check for its package runner.
 
-            # uvx
-            if cmd_base in _UVX_COMMANDS:
-                self._check_uvx(context, loc, server_name, all_parts[1:])
-                continue
+        *shell* is true when the argv came out of a wrapper; a spec that
+        still holds shell syntax (``$PKG``) is then left alone.
+        """
+        cmd_base = _base_name(parts[0])
+        rest = parts[1:]
+        if shell and any(_SHELL_DYNAMIC_RE.search(a) for a in rest):
+            return
 
-            # pipx run
-            if cmd_base == _PIPX_COMMAND and "run" in all_parts:
-                run_idx = all_parts.index("run")
-                self._check_uvx(context, loc, server_name, all_parts[run_idx + 1 :])
-                continue
+        # npx / bunx
+        if cmd_base in _NPX_COMMANDS:
+            self._check_npx(context, loc, server, rest, cmd_base)
+        # bun x <pkg> is bunx; npm exec / npm x is npx
+        elif cmd_base == "bun" and rest[:1] == ["x"]:
+            self._check_npx(context, loc, server, rest[1:], "bunx")
+        elif cmd_base == "npm" and rest[:1] in (["exec"], ["x"]):
+            self._check_npx(context, loc, server, rest[1:], "npx")
+        # pnpm dlx / yarn dlx always download; a project dependency of the
+        # same name is not what runs.
+        elif cmd_base in {"pnpm", "yarn"} and "dlx" in rest:
+            self._check_npx(
+                context, loc, server, rest[rest.index("dlx") + 1 :], cmd_base, local_deps=False
+            )
+        # uvx, and its long form uv tool run
+        elif cmd_base in _UVX_COMMANDS:
+            self._check_uvx(context, loc, server, rest)
+        elif cmd_base == "uv" and rest[:2] == ["tool", "run"]:
+            self._check_uvx(context, loc, server, rest[2:])
+        # uv run --with <pkg>: an extra requirement outside the lockfile
+        elif cmd_base == "uv" and rest[:1] == ["run"]:
+            self._check_uv_run_with(context, loc, server, rest[1:])
+        # pipx run
+        elif cmd_base == _PIPX_COMMAND and "run" in rest:
+            self._check_uvx(context, loc, server, rest[rest.index("run") + 1 :])
+        # docker
+        elif cmd_base == "docker" and "run" in rest:
+            self._check_docker(context, loc, server, rest[rest.index("run") + 1 :])
+        # deno run npm:<pkg> / jsr:<pkg>
+        elif cmd_base == "deno" and rest[:1] == ["run"]:
+            self._check_deno(context, loc, server, rest[1:])
 
-            # docker
-            if cmd_base == "docker" and "run" in all_parts:
-                run_idx = all_parts.index("run")
-                self._check_docker(context, loc, server_name, all_parts[run_idx + 1 :])
+    def _report(self, context: RuleContext, loc: Location, server: str, spec: str) -> None:
+        context.report(
+            ReportDescriptor(
+                message_id="unpinned",
+                data={"server": server, "spec": spec},
+                location=loc,
+            )
+        )
+
+    def _check_uv_run_with(
+        self, context: RuleContext, loc: Location, server: str, args: list[str]
+    ) -> None:
+        """``uv run --with a,b …``: each requirement is resolved at start,
+        outside any lockfile. ``--with-editable`` and ``--with-requirements``
+        name local files and are not package specs."""
+        i = 0
+        while i < len(args):
+            arg = args[i]
+            value = None
+            if arg in {"--with", "-w"} and i + 1 < len(args):
+                value = args[i + 1]
+                i += 1
+            elif arg.startswith("--with="):
+                value = arg.split("=", 1)[1]
+            elif arg == "--" or not arg.startswith("-"):
+                return  # the command uv runs; its arguments are not uv options
+            elif arg in _UVX_VALUE_FLAGS or arg in _UV_RUN_VALUE_FLAGS:
+                i += 1
+            if value is not None:
+                for spec in (v.strip() for v in value.split(",")):
+                    if spec and not _is_uvx_pinned(spec):
+                        self._report(context, loc, server, spec)
+            i += 1
+
+    def _check_deno(
+        self, context: RuleContext, loc: Location, server: str, args: list[str]
+    ) -> None:
+        for arg in args:
+            if arg.startswith("-"):
                 continue
+            # The first positional argument is the script; only a registry
+            # specifier is a package this rule can judge.
+            if arg.startswith(("npm:", "jsr:")):
+                spec = _strip_deno_subpath(arg.split(":", 1)[1].lstrip("/"))
+                if not _is_npx_pinned(spec):
+                    self._report(context, loc, server, arg)
+            return
 
     def _check_npx(
-        self, context: RuleContext, loc: Location, server: str, args: list[str], cmd: str
+        self,
+        context: RuleContext,
+        loc: Location,
+        server: str,
+        args: list[str],
+        cmd: str,
+        *,
+        local_deps: bool = True,
     ) -> None:
-        local_deps = _declared_dependencies(context)
+        declared = _declared_dependencies(context) if local_deps else set()
         # Every explicit package matters; one pinned package cannot hide a
         # second floating package. Stop at the positional command, whose
         # arguments are not npx options.
@@ -331,7 +525,7 @@ class McpUnpinnedPackage:
             bare = (
                 "@" + spec[1:].split("@", 1)[0] if spec.startswith("@") else spec.split("@", 1)[0]
             )
-            if bare == spec and bare in local_deps:
+            if bare == spec and bare in declared:
                 return
             if not _is_npx_pinned(spec):
                 context.report(
