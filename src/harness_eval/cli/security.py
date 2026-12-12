@@ -278,9 +278,9 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     else:
         click.echo(f"Errors: {raw_errors} | Warnings: {raw_warnings}")
     click.echo(f"Risk Assessment: {report.risk}")
-    notice = suppression_notice(report.inline_suppressed, report.show_suppressed)
-    if notice:
-        click.echo(notice)
+    suppressed_line = suppression_notice(report.inline_suppressed, report.show_suppressed)
+    if suppressed_line:
+        click.echo(suppressed_line)
     click.echo("")
 
     if components_with_findings:
@@ -453,10 +453,10 @@ def eval_setup_security(
         # Opting into the networked OSV check must preserve security-gate
         # semantics: actionable CVE findings participate in --fail-on-error.
         security_rules["security/cve-lookup"] = "error"
+    from harness_eval.inspection.suppression import include_suppressed, inline_suppressed_count
+
     results = inspect_setup(setup, security_rules)
     if show_suppressed:
-        from harness_eval.inspection.suppression import include_suppressed
-
         results = include_suppressed(results)
 
     if baseline_path:
@@ -468,8 +468,6 @@ def eval_setup_security(
         results = filter_baselined(results, bl_data)
 
     results, skip_notices = _clean_results(results)
-    from harness_eval.inspection.suppression import inline_suppressed_count
-
     inline_suppressed = inline_suppressed_count(results)
 
     rubric_results = []

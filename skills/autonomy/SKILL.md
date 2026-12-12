@@ -35,7 +35,7 @@ Report, in this order:
 2. **Blocking findings**: rule id, file, message. Each one is a configuration defect to fix.
 3. **Policy findings**: rule id, file, message. Each one needs a person (or the policy file) to accept it. Say what accepting it would mean.
 4. **Waived findings**: what the policy file accepted and the reason it recorded.
-5. **Coverage**: components scanned, rules that ran, rules that did not apply and why, anything skipped (for example a composed harness layer whose references resolve elsewhere), baseline suppressions.
+5. **Coverage**: components scanned, rules that ran, rules that did not apply and why, anything skipped (for example a composed harness layer whose references resolve elsewhere), baseline suppressions, inline suppressions (`inline_suppressed`, and whether they were shown).
 6. **Evidence**: setup fingerprint, git revision, rules digest, config digest. These bind the verdict to exactly what was scanned.
 
 At the very end, include:

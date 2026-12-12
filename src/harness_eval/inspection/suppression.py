@@ -200,7 +200,8 @@ def include_suppressed(results: list[InspectionResult]) -> list[InspectionResult
                 error_count=sum(1 for d in diags if d.severity == Severity.ERROR),
                 warning_count=sum(1 for d in diags if d.severity == Severity.WARNING),
                 info_count=sum(1 for d in diags if d.severity == Severity.INFO),
-                fixable_count=sum(1 for d in diags if d.fix is not None),
+                # --fix never applies to a shown-suppressed finding, so it is not fixable here.
+                fixable_count=sum(1 for d in diags if d.fix is not None and not d.suppressed),
                 suppression_count=r.suppression_count,
                 suppressed_diagnostics=list(r.suppressed_diagnostics),
             )
