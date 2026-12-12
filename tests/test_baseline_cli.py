@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from harness_eval.cli import cli
@@ -39,13 +40,21 @@ class TestBaselineCreate:
         assert "findings" in data
         assert isinstance(data["findings"], list)
 
-    def test_creates_baseline_default_output(self, tmp_path: Path) -> None:
+    def test_creates_baseline_default_output(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """When no -o is given, baseline writes to .harness-eval-baseline.json."""
         project = _make_project(tmp_path)
+        # The default output lands in the working directory: run from a
+        # temporary one so the test leaves nothing in the repository.
+        workdir = tmp_path / "cwd"
+        workdir.mkdir()
+        monkeypatch.chdir(workdir)
         runner = CliRunner()
         result = runner.invoke(cli, ["baseline", str(project)], catch_exceptions=False)
         assert result.exit_code == 0, result.output
         assert "Baseline created" in result.output
+        assert (workdir / ".harness-eval-baseline.json").is_file()
 
     def test_baseline_json_is_parseable(self, tmp_path: Path) -> None:
         project = _make_project(tmp_path)
