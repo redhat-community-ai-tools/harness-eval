@@ -12,7 +12,7 @@ from harness_eval.inspection.types import (
     Severity,
 )
 
-_CONSTRAINT_MAPPINGS: list[tuple[re.Pattern, str, str]] = [
+_CONSTRAINT_MAPPINGS: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(r"\b(?:cannot|do not|must not|never)\s+push\b", re.I), "Bash(git push *)", "push"),
     (
         re.compile(

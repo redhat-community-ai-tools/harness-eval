@@ -141,6 +141,7 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
     from harness_eval.inspection.rules.mcp.cross_assistant_divergence import (
         McpCrossAssistantDivergence,
     )
+    from harness_eval.inspection.rules.mcp.dangerous_command import McpDangerousCommand
     from harness_eval.inspection.rules.mcp.endpoint_integrity import McpEndpointIntegrity
     from harness_eval.inspection.rules.mcp.no_plaintext_secrets import McpNoPlaintextSecrets
     from harness_eval.inspection.rules.mcp.unpinned_package import McpUnpinnedPackage
@@ -276,6 +277,7 @@ def register_all_rules(catalog: RuleCatalog | None = None) -> RuleCatalog:
         HooksEventNameNearMiss,
         AgentToolsDisallowedOverlap,
         McpArgsReferenceMissingFile,
+        McpDangerousCommand,
         HarnessImageUnpinned,
     ]
     for rule_cls in builtin_rules:

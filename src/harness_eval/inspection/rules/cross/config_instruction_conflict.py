@@ -8,6 +8,7 @@ from harness_eval.core.types import ComponentType
 from harness_eval.inspection.rules.security._shared import TOOL_DIRECTIVE_RE
 from harness_eval.inspection.types import (
     Location,
+    ParsedSkill,
     ReportDescriptor,
     RuleCategory,
     RuleContext,
@@ -136,7 +137,13 @@ class ConfigInstructionConflict:
 
         # Gather skill paths to find settings files.
         # Use all_skills if populated, otherwise fall back to the current skill.
-        skills = [s for s in (context.all_skills or [context.skill]) if s is not None]
+        skills: list[ParsedSkill]
+        if context.all_skills:
+            skills = context.all_skills
+        elif context.skill is not None:
+            skills = [context.skill]
+        else:
+            skills = []
         skill_paths = [s.dir_path for s in skills]
 
         settings_files = _find_settings_files(skill_paths)

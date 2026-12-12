@@ -6,7 +6,7 @@ import json as json_mod
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import click
 
@@ -43,6 +43,9 @@ from harness_eval.output.metadata import EvalMetadata
 from harness_eval.rubric.output import format_rubric_issue_lines, rubric_issue_to_dict
 from harness_eval.utils.redact import redact_secrets
 
+if TYPE_CHECKING:
+    from harness_eval.rubric.types import RubricResult
+
 
 @dataclass(frozen=True)
 class _SecurityReport:
@@ -51,7 +54,7 @@ class _SecurityReport:
     adjudicated: bool
     results: list[InspectionResult]
     adjudication_map: dict[str, list[AdjudicatedFinding]]
-    rubric_results: list
+    rubric_results: list[RubricResult]
     skip_notices: list[str]
     metadata: EvalMetadata
     effective_errors: int
@@ -660,8 +663,6 @@ def eval_setup_security(
 
         click.echo(f"  Semantic review: {len(setup.components)} components...", err=True)
 
-        from harness_eval.rubric.types import RubricResult
-
         all_sec_results: list[RubricResult] = []
         with ThreadPoolExecutor(max_workers=4) as executor:
             futures = {
@@ -716,9 +717,9 @@ def eval_setup_security(
     )
     if review:
         sec_metadata.provider = provider
-        sec_metadata.model = client.model  # type: ignore[attr-defined]
-        sec_metadata.llm_calls_total = client.calls_total  # type: ignore[attr-defined]
-        sec_metadata.llm_calls_succeeded = client.calls_succeeded  # type: ignore[attr-defined]
+        sec_metadata.model = client.model
+        sec_metadata.llm_calls_total = client.calls_total
+        sec_metadata.llm_calls_succeeded = client.calls_succeeded
 
     report = _SecurityReport(
         setup_name=setup.name,
