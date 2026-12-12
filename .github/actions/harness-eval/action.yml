@@ -1,5 +1,5 @@
 name: "harness-eval"
-description: "Check AI agent setups (instructions, skills, commands, hooks, settings, MCP configs, agents, harnesses): autonomy check for auto-merge, validated gate, security scan, quality lint. 97 deterministic rules, no LLM required."
+description: "Check AI agent setups (instructions, skills, commands, hooks, settings, MCP configs, agents, harnesses): autonomy check for auto-merge, validated gate, security scan, quality lint. 101 deterministic rules, no LLM required."
 author: "redhat-community-ai-tools"
 
 branding:
@@ -10,6 +10,9 @@ inputs:
   path:
     description: "Directories to scan, one per line. Default scans the repo root."
     default: "."
+  mode:
+    description: "full (default) runs every step. essential runs only the two that decide from facts (harness-autonomy and harness-gate) and skips the security scan, the quality lint and the SARIF upload, so no heuristic or advice finding can fail the job or annotate the pull request."
+    default: "full"
   preset:
     description: "Severity preset for the lint step: recommended or strict"
     default: "recommended"
@@ -71,10 +74,10 @@ outputs:
     value: ${{ steps.gate.outcome == 'success' || inputs.gate != 'true' }}
   security-passed:
     description: "Whether the security gate passed"
-    value: ${{ steps.security.outcome == 'success' || inputs.security-gate != 'true' }}
+    value: ${{ steps.security.outcome == 'success' || inputs.security-gate != 'true' || inputs.mode == 'essential' }}
   lint-passed:
     description: "Whether the lint gate passed"
-    value: ${{ steps.lint.outcome == 'success' || inputs.lint-gate != 'true' }}
+    value: ${{ steps.lint.outcome == 'success' || inputs.lint-gate != 'true' || inputs.mode == 'essential' }}
   sarif-file:
     description: "Path to the SARIF output directory (if generated)"
     value: ${{ steps.sarif.outputs.sarif-dir }}
@@ -91,6 +94,10 @@ runs:
           pip install -q harness-eval
         fi
         echo "Installed: $(harness-eval --version)"
+        case "${{ inputs.mode }}" in
+          full|essential) ;;
+          *) echo "::error::mode must be 'full' or 'essential', got '${{ inputs.mode }}'"; exit 1 ;;
+        esac
 
     - name: Autonomy check
       id: autonomy
@@ -201,7 +208,7 @@ runs:
 
     - name: Security gate
       id: security
-      if: inputs.security-gate == 'true' && always()
+      if: inputs.security-gate == 'true' && inputs.mode != 'essential' && always()
       shell: bash
       run: |
         echo "=== Security Scan ==="
@@ -231,7 +238,7 @@ runs:
 
     - name: Lint gate
       id: lint
-      if: inputs.lint-gate == 'true' && always()
+      if: inputs.lint-gate == 'true' && inputs.mode != 'essential' && always()
       shell: bash
       run: |
         echo "=== Lint Scan ==="
@@ -275,7 +282,7 @@ runs:
 
     - name: Generate SARIF
       id: sarif
-      if: inputs.sarif == 'true' && always()
+      if: inputs.sarif == 'true' && inputs.mode != 'essential' && always()
       shell: bash
       run: |
         sarif_dir="${{ runner.temp }}/harness-eval-sarif"
@@ -304,7 +311,7 @@ runs:
         echo "total-results=$total_results" >> "$GITHUB_OUTPUT"
 
     - name: Upload SARIF
-      if: inputs.sarif == 'true' && always() && steps.sarif.outputs.sarif-dir != ''
+      if: inputs.sarif == 'true' && inputs.mode != 'essential' && always() && steps.sarif.outputs.sarif-dir != ''
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: ${{ steps.sarif.outputs.sarif-dir }}
@@ -316,6 +323,10 @@ runs:
       shell: bash
       run: |
         json_dir="${{ steps.lint.outputs.json-dir }}"
+        # mode: essential skips these three steps whatever their own switch says
+        run_security="${{ inputs.security-gate == 'true' && inputs.mode != 'essential' }}"
+        run_lint="${{ inputs.lint-gate == 'true' && inputs.mode != 'essential' }}"
+        run_sarif="${{ inputs.sarif == 'true' && inputs.mode != 'essential' }}"
         sarif_results="${{ steps.sarif.outputs.total-results }}"
         ver=$(harness-eval --version 2>&1 | grep -oP '[\d.]+' || echo "unknown")
 
@@ -388,18 +399,18 @@ runs:
         [ "${{ steps.autonomy.outcome }}" != "success" ] && [ "${{ inputs.autonomy }}" = "true" ] && auto_icon="✗"
 
         sec_icon="✓"; sec_msg="passed (policy + heuristic security rules)"
-        [ "${{ inputs.security-gate }}" != "true" ] && { sec_icon="○"; sec_msg="skipped"; }
-        [ "${{ steps.security.outcome }}" != "success" ] && [ "${{ inputs.security-gate }}" = "true" ] && { sec_icon="✗"; sec_msg="findings detected"; }
+        [ "$run_security" != "true" ] && { sec_icon="○"; sec_msg="skipped"; }
+        [ "${{ steps.security.outcome }}" != "success" ] && [ "$run_security" = "true" ] && { sec_icon="✗"; sec_msg="findings detected"; }
 
         warnings_note=""
         [ "${total_warnings:-0}" -gt 0 ] && warnings_note=", ${total_warnings} warnings (non-blocking)"
         lint_icon="✓"; lint_msg="passed (${total_errors:-0} errors${warnings_note})"
-        [ "${{ inputs.lint-gate }}" != "true" ] && { lint_icon="○"; lint_msg="skipped"; }
-        [ "${{ steps.lint.outcome }}" != "success" ] && [ "${{ inputs.lint-gate }}" = "true" ] && { lint_icon="✗"; lint_msg="${total_errors:-0} errors${warnings_note}"; }
+        [ "$run_lint" != "true" ] && { lint_icon="○"; lint_msg="skipped"; }
+        [ "${{ steps.lint.outcome }}" != "success" ] && [ "$run_lint" = "true" ] && { lint_icon="✗"; lint_msg="${total_errors:-0} errors${warnings_note}"; }
 
         sarif_icon="✓"; sarif_msg="uploaded (${sarif_results:-0} findings)"
-        [ "${{ inputs.sarif }}" != "true" ] && { sarif_icon="○"; sarif_msg="skipped"; }
-        [ "${{ steps.sarif.outcome }}" != "success" ] && [ "${{ inputs.sarif }}" = "true" ] && { sarif_icon="✗"; sarif_msg="failed"; }
+        [ "$run_sarif" != "true" ] && { sarif_icon="○"; sarif_msg="skipped"; }
+        [ "${{ steps.sarif.outcome }}" != "success" ] && [ "$run_sarif" = "true" ] && { sarif_icon="✗"; sarif_msg="failed"; }
 
         # Build component table
         comp_table=""
@@ -448,7 +459,7 @@ runs:
         ${cat_table}
 
         ---
-        *[harness-eval](https://github.com/redhat-community-ai-tools/harness-eval) v${ver} | 97 rules | lint preset: ${{ inputs.preset }}*"
+        *[harness-eval](https://github.com/redhat-community-ai-tools/harness-eval) v${ver} | 101 rules | lint preset: ${{ inputs.preset }}*"
 
         body=$(echo "$body" | sed 's/^        //')
 

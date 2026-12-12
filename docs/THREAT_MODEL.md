@@ -186,6 +186,23 @@ only when they resolve inside the copy, excluded files are never written, and
 a blob over `--max-file-bytes` is replaced by a sparse placeholder of the same
 size so the scan of the ref trips the same limit.
 
+The copy also gets a `.git/index` that records the mode git had for each
+exported file (object ids are zero), so the rules that read the index see the
+same facts on the base as on the target.
+
+### Reading the git index
+
+`cross/script-untracked` and `cross/script-not-executable` need to know what
+git tracks and with which mode. They read `.git/index` (following a `.git`
+file to a linked worktree or a submodule) with a parser in
+`utils/git_index.py`; git is not run, so nothing in the scanned repository's
+git configuration (`core.fsmonitor`, hooks, filters, aliases) can act on the
+scan. The parser reads the path, mode and stage of each entry, bounds every
+offset against the file size, and returns nothing for a split index, a sparse
+index, an unknown version or a truncated file; the rules are then silent. The
+index is data from the scanned tree: a crafted one can hide or produce
+findings of these two rules for its own repository, and nothing else.
+
 **Trust assumption:** a ref the change under review can move (for example its
 own branch) can make the change's findings look pre-existing. An auto-merge
 policy should pass the protected base, such as `origin/main` or the pull
