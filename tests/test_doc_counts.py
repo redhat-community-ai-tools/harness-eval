@@ -127,18 +127,15 @@ class TestGeneratedTierScopeTables:
             "Run: uv run scripts/gen_rules_reference.py"
         )
 
-    def test_readme_count_tables_current(self) -> None:
+    def test_taxonomy_count_tables_current(self) -> None:
         gen = _load_gen_module()
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        assert gen.render_tier_counts() in readme, (
-            "README.md tier counts are stale. Run: uv run scripts/gen_rules_reference.py"
+        taxonomy = (ROOT / "docs" / "rule-taxonomy.md").read_text(encoding="utf-8")
+        hint = (
+            "docs/rule-taxonomy.md {} counts are stale. Run: uv run scripts/gen_rules_reference.py"
         )
-        assert gen.render_scope_counts() in readme, (
-            "README.md scope counts are stale. Run: uv run scripts/gen_rules_reference.py"
-        )
-        assert gen.render_effect_counts() in readme, (
-            "README.md effect counts are stale. Run: uv run scripts/gen_rules_reference.py"
-        )
+        assert gen.render_tier_counts() in taxonomy, hint.format("tier")
+        assert gen.render_scope_counts() in taxonomy, hint.format("scope")
+        assert gen.render_effect_counts() in taxonomy, hint.format("effect")
 
     def test_autonomy_rule_table_current(self) -> None:
         gen = _load_gen_module()
@@ -158,14 +155,15 @@ class TestGeneratedTierScopeTables:
 
 
 class TestDiscoveryTable:
-    """The README discovery table must match what discoverers declare."""
+    """The discovery table must match what discoverers declare."""
 
-    def test_readme_discovery_table_current(self) -> None:
+    def test_discovery_table_current(self) -> None:
         gen = _load_gen_module()
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        page = (ROOT / "docs" / "what-it-checks.md").read_text(encoding="utf-8")
         expected = gen.render_discovery_table()
-        assert expected in readme, (
-            "README.md discovery table is stale. Run: uv run scripts/gen_rules_reference.py"
+        assert expected in page, (
+            "docs/what-it-checks.md discovery table is stale. "
+            "Run: uv run scripts/gen_rules_reference.py"
         )
 
 

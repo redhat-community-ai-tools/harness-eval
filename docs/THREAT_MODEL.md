@@ -237,7 +237,7 @@ contributor who can edit it can waive any policy finding, turning a
 - **Protected by CODEOWNERS** so that changes require approval from a
   designated reviewer.
 
-The README documents both approaches. Without either, an auto-merge pipeline
+[`handling-findings.md`](handling-findings.md) and [`auto-merge.md`](auto-merge.md) show both approaches. Without either, an auto-merge pipeline
 trusts contributors not to widen their own trust boundaries.
 
 ## Mitigations and layered defense

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the effect/tier/scope tables in docs/rules-reference.md and README.md
+"""Generate the rule tables in docs/rules-reference.md, the effect/tier/scope
+counts in docs/rule-taxonomy.md and the discovery table in docs/what-it-checks.md
 from the rule registry, so they can never drift from RuleMeta.
 
 Run after changing any rule's effect, tier or scope:
@@ -151,15 +152,24 @@ def apply() -> None:
 
     ref.write_text(replace_block(ref.read_text(), "tool-matrix", render_tool_matrix()))
 
-    readme = ROOT / "README.md"
-    text = readme.read_text()
+    taxonomy = ROOT / "docs" / "rule-taxonomy.md"
+    text = taxonomy.read_text(encoding="utf-8")
     text = replace_block(text, "effect-counts", render_effect_counts())
     text = replace_block(text, "tier-counts", render_tier_counts())
     text = replace_block(text, "scope-counts", render_scope_counts())
-    text = replace_block(text, "discovery-table", render_discovery_table())
-    readme.write_text(text)
+    taxonomy.write_text(text, encoding="utf-8")
+
+    checks = ROOT / "docs" / "what-it-checks.md"
+    checks.write_text(
+        replace_block(
+            checks.read_text(encoding="utf-8"), "discovery-table", render_discovery_table()
+        ),
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":
     apply()
-    print("Regenerated tier/scope tables in docs/rules-reference.md and README.md")
+    print(
+        "Regenerated the tables in docs/rules-reference.md, rule-taxonomy.md and what-it-checks.md"
+    )
