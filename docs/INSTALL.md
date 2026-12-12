@@ -22,7 +22,7 @@ harness-eval harness-autonomy . --policy policy.yaml --format json   # with a tr
 harness-eval harness-autonomy . --show-suppressed   # let findings hidden by evaluator-ignore comments decide the verdict
 harness-eval harness-autonomy . --since origin/main # only findings added since a git ref decide the verdict
 harness-eval harness-lint .                         # quality lint: advice rules + system analysis
-harness-eval harness-lint . --all                   # every one of the 93 rules
+harness-eval harness-lint . --all                   # every one of the 94 rules
 harness-eval harness-lint . --rules-from-target     # also load YAML from <path>/.harness-eval/rules
 harness-eval harness-lint . --watch                 # re-run automatically on file changes
 harness-eval harness-lint . --fail-on-error         # exit code 1 on errors (CI gate)
@@ -50,7 +50,7 @@ harness-eval harness-security https://github.com/owner/repo                    #
 harness-eval harness-security https://github.com/owner/repo --subdir skills/pdf  # one directory inside it
 harness-eval harness-security my-skill.zip                                     # a local zip
 harness-eval harness-lint https://example.com/downloads/my-skill.zip           # a zip download
-harness-eval rules                          # list all 93 rules
+harness-eval rules                          # list all 94 rules
 harness-eval rules --effect block           # list the decidable-defect rules
 harness-eval rules --category security      # list security rules only
 harness-eval rules --target hooks           # list rules that apply to hooks
@@ -151,7 +151,7 @@ No API key needed. No LLM calls. Fully deterministic. Posts a summary comment on
           autonomy-allow-review: "false" # "true": REVIEW_REQUIRED passes the step (a human gates it elsewhere)
           preset: "recommended"  # severity preset for lint: recommended or strict
           security-gate: "true"  # run security checks
-          lint-gate: "true"      # run the quality lint (advice rules; lint-all: "true" for all 93)
+          lint-gate: "true"      # run the quality lint (advice rules; lint-all: "true" for all 94)
           lint-fail-on: "error"  # "error" (default) or "warning" (strict)
           sarif: "true"          # inline PR annotations via Code Scanning
           comment: "true"        # post summary comment on PRs

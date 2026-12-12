@@ -45,6 +45,12 @@ All notable changes to this project will be documented in this file.
   any write. The temporary copy is always deleted, and reports name the URL
   or zip with paths relative to the scanned root.
 
+- `mcp/dangerous-command`: new rule that flags an MCP server whose launch
+  line (`command` plus `args`) contains a dangerous shell pattern
+  (pipe-to-shell, reverse shell, destructive command), including behind a
+  wrapper such as `env` or `docker run`. It shares its pattern list with
+  `hooks/dangerous-command` (#155).
+
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
   and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
@@ -58,6 +64,10 @@ All notable changes to this project will be documented in this file.
   starts a floating package this way gets a new finding. A git spec pinned to
   a full commit id (`github:owner/repo#<sha>`) is no longer reported, and a
   spec the shell computes (`$PKG`, `%PKG%`) is never judged.
+
+- `hooks/dangerous-command` also flags a base64-decoded pipe to a shell,
+  `eval "$(curl …)"`, a bash reverse shell (`bash -i >& /dev/tcp/…`) and
+  PowerShell download-and-execute (`iwr … | iex`).
 
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and
