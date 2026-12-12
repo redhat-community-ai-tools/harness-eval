@@ -78,6 +78,14 @@ All notable changes to this project will be documented in this file.
   `eval "$(curl …)"`, a bash reverse shell (`bash -i >& /dev/tcp/…`) and
   PowerShell download-and-execute (`iwr … | iex`).
 
+- `content/hardcoded-machine-path` reports each path with its file and line,
+  under the skill or command that contains it (a path in one skill's
+  `references/` file was listed under the first skill of the scan), and
+  checks commands even when the setup has no skill. Placeholder user names
+  (`/Users/yourname/`, `/home/you/`, `/Users/xxx/`, `C:\Users\YourName\`)
+  and directories every machine has (`/Users/Shared/`, `C:\Users\Public\`)
+  are no longer flagged.
+
 ### Removed
 - The demo's two prompt-injection examples, `skills/quick-setup` and
   `setups/06-hidden-instructions`, and `demo/attack-examples.zip`. The fullsend
