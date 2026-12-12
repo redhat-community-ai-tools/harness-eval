@@ -328,7 +328,7 @@ class ClaudeCodeDiscoverer(ToolDiscoverer):
         return deduped
 
     def _discover_rules(self, root: Path) -> list[ParsedComponent]:
-        results = []
+        results: list[ParsedComponent] = []
         rules_dir = root / ".claude" / "rules"
         if not rules_dir.is_dir():
             return results
@@ -338,7 +338,7 @@ class ClaudeCodeDiscoverer(ToolDiscoverer):
         return results
 
     def _discover_output_styles(self, root: Path) -> list[ParsedComponent]:
-        results = []
+        results: list[ParsedComponent] = []
         styles_dir = root / ".claude" / "output-styles"
         if not styles_dir.is_dir():
             return results

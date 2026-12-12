@@ -72,7 +72,7 @@ def script_paths(command: str) -> list[str]:
     return out
 
 
-def _iter_commands(hooks: list[dict]) -> list[str]:
+def _iter_commands(hooks: list[dict[str, object]]) -> list[str]:
     cmds: list[str] = []
 
     def walk(o: object) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -73,7 +73,7 @@ def _interpolate(template: str, data: dict[str, str | int] | None) -> str:
 
 def _resolve_severity(
     rule: Rule,
-    config_rules: dict[str, str | list[Any]],
+    config_rules: Mapping[str, str | list[Any]],
 ) -> tuple[Severity, list[Any], bool] | None:
     """Determine effective severity and options for a rule.
 
@@ -197,7 +197,7 @@ def _run_rules(
     raw_content: str,
     skill: ParsedSkill | None,
     target: Any,
-    config_rules: dict[str, str | list[Any]] | None,
+    config_rules: Mapping[str, str | list[Any]] | None,
     all_skills: list[ParsedSkill] | None = None,
     all_commands: list[ParsedCommand] | None = None,
     scan_state: dict[str, Any] | None = None,
@@ -308,7 +308,7 @@ def _build_result(
 
 def lint(
     skill_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     scan_state: dict[str, Any] | None = None,
     all_skills: list[ParsedSkill] | None = None,
     all_commands: list[ParsedCommand] | None = None,
@@ -353,7 +353,7 @@ def lint(
 
 def lint_command(
     command_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     all_skills: list[ParsedSkill] | None = None,
     all_commands: list[ParsedCommand] | None = None,
     scan_state: dict[str, Any] | None = None,
@@ -395,7 +395,7 @@ def lint_command(
 
 def lint_claude_md(
     file_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     all_skills: list[ParsedSkill] | None = None,
     scan_state: dict[str, Any] | None = None,
     source_tool: str | None = None,
@@ -435,7 +435,7 @@ def lint_claude_md(
 
 def lint_hooks(
     settings_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     scan_state: dict[str, Any] | None = None,
     source_tool: str | None = None,
     parsed: ParsedHooks | None = None,
@@ -473,7 +473,7 @@ def lint_hooks(
 
 def lint_agent(
     agent_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     all_skills: list[ParsedSkill] | None = None,
     scan_state: dict[str, Any] | None = None,
     source_tool: str | None = None,
@@ -513,7 +513,7 @@ def lint_agent(
 
 def lint_mcp_config(
     mcp_config_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     scan_state: dict[str, Any] | None = None,
     source_tool: str | None = None,
     parsed: ParsedMcpConfig | None = None,
@@ -551,7 +551,7 @@ def lint_mcp_config(
 
 def lint_config(
     config_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     all_skills: list[ParsedSkill] | None = None,
     all_commands: list[ParsedCommand] | None = None,
     scan_state: dict[str, Any] | None = None,
@@ -591,7 +591,7 @@ def lint_config(
 
 def lint_harness(
     harness_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     scan_state: dict[str, Any] | None = None,
     source_tool: str | None = None,
     parsed: ParsedHarness | None = None,
@@ -643,7 +643,7 @@ _SECURITY_ONLY_RULES = {
 def lint_text_file(
     file_path: str,
     component_type: ComponentType,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     scan_state: dict[str, Any] | None = None,
     source_tool: str | None = None,
     catalog: RuleCatalog | None = None,
@@ -716,7 +716,7 @@ _warned_config_rules: set[str] = set()
 
 
 def _warn_unknown_config_rules(
-    config_rules: dict[str, str | list[Any]], catalog: RuleCatalog | None = None
+    config_rules: Mapping[str, str | list[Any]], catalog: RuleCatalog | None = None
 ) -> None:
     """Log warnings for rule IDs in config that don't match any registered rule."""
     catalog = catalog or get_default_catalog()
@@ -745,7 +745,7 @@ def _warn_unknown_config_rules(
 
 def inspect_setup(
     setup: Any,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     *,
     load_target_yaml: bool = False,
     catalog: RuleCatalog | None = None,
@@ -803,7 +803,7 @@ def _harness_managed_paths(harnesses: Any) -> frozenset[str]:
 
 def _inspect_setup(
     setup: Any,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
     *,
     catalog: RuleCatalog | None = None,
 ) -> list[InspectionResult]:
@@ -1016,7 +1016,7 @@ def _inspect_setup(
 
 def lint_directory(
     scan_path: str,
-    config_rules: dict[str, str | list[Any]] | None = None,
+    config_rules: Mapping[str, str | list[Any]] | None = None,
 ) -> list[InspectionResult]:
     """Lint all skills found under a directory."""
     path = Path(scan_path)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from harness_eval.inspection.types import Finding, InspectionResult
 
@@ -61,7 +62,7 @@ def filter_pre_existing(
     return filtered, dropped
 
 
-def create_baseline(results: list[InspectionResult]) -> dict:
+def create_baseline(results: list[InspectionResult]) -> dict[str, Any]:
     """Build a baseline dict from current inspection results."""
     findings = []
     for r in results:
@@ -78,7 +79,7 @@ def create_baseline(results: list[InspectionResult]) -> dict:
 
 def filter_baselined(
     results: list[InspectionResult],
-    baseline: dict,
+    baseline: dict[str, Any],
 ) -> list[InspectionResult]:
     """Remove findings that match the baseline, returning only new ones."""
     baseline_set = {

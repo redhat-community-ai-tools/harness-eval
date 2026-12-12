@@ -185,9 +185,9 @@ def eval_setup_review(
         components_scanned=len(rubric_results),
         invocation_source="cli",
         provider=provider,
-        model=client.model,  # type: ignore[attr-defined]
-        llm_calls_total=client.calls_total,  # type: ignore[attr-defined]
-        llm_calls_succeeded=client.calls_succeeded,  # type: ignore[attr-defined]
+        model=client.model,
+        llm_calls_total=client.calls_total,
+        llm_calls_succeeded=client.calls_succeeded,
     )
 
     if fmt == "json":
