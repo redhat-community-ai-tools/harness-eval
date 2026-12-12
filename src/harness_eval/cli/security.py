@@ -18,7 +18,17 @@ from harness_eval.cli._helpers import (
     llm_options,
     scan_limit_options,
     scan_limits_from,
+    show_suppressed_option,
     since_option,
+    suppression_notice,
+)
+from harness_eval.cli._target import (
+    ScanTargetType,
+    open_target,
+    reject_for_fetched_target,
+    relabel_results,
+    relabel_sarif,
+    subdir_option,
 )
 from harness_eval.core.setup import discover_setup
 from harness_eval.core.types import ParsedComponent
@@ -51,6 +61,8 @@ class _SecurityReport:
     effective_warnings: int
     false_positive_count: int
     downgraded_count: int
+    inline_suppressed: int = 0
+    show_suppressed: bool = False
     since: dict[str, Any] | None = None
     secrets_verified: bool = False
 
@@ -131,6 +143,7 @@ def _clean_results(
             if not (d.rule_id in skip_rules and d.severity.value == "info")
             and d.rule_id not in non_security_rules
         ]
+        suppressed = [d for d in r.suppressed_diagnostics if d.rule_id not in non_security_rules]
         cleaned.append(
             InspectionResult(
                 target_path=r.target_path,
@@ -143,7 +156,8 @@ def _clean_results(
                 warning_count=sum(1 for d in filtered if d.severity.value == "warning"),
                 info_count=sum(1 for d in filtered if d.severity.value == "info"),
                 fixable_count=sum(1 for d in filtered if d.fix is not None),
-                suppression_count=r.suppression_count,
+                suppression_count=len(suppressed),
+                suppressed_diagnostics=suppressed,
             )
         )
     return cleaned, skip_notices
@@ -205,6 +219,8 @@ def _format_json_security(report: _SecurityReport) -> str:
         "raw_errors": raw_errors,
         "raw_warnings": raw_warnings,
         "semantic_issues": total_semantic,
+        "inline_suppressed": report.inline_suppressed,
+        "show_suppressed": report.show_suppressed,
     }
     if report.adjudicated:
         output["confirmed_errors"] = report.effective_errors
@@ -311,6 +327,9 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     else:
         click.echo(f"Errors: {raw_errors} | Warnings: {raw_warnings}")
     click.echo(f"Risk Assessment: {report.risk}")
+    suppressed_line = suppression_notice(report.inline_suppressed, report.show_suppressed)
+    if suppressed_line:
+        click.echo(suppressed_line)
     if report.since is not None:
         from harness_eval.since import since_terminal_line
 
@@ -336,6 +355,8 @@ def _format_terminal_security(report: _SecurityReport) -> None:
             for d in r.diagnostics:
                 sev = "FAIL" if d.severity.value == "error" else "WARNING"
                 short_rule = d.rule_id.split("/", 1)[-1]
+                if d.suppressed:
+                    short_rule += " (suppressed)"
                 af = adj_by_msg.get(d.message)
                 message = d.message
                 if d.verification:
@@ -380,7 +401,7 @@ def _format_terminal_security(report: _SecurityReport) -> None:
 
 
 @cli.command("harness-security")
-@click.argument("path", type=click.Path(exists=True))
+@click.argument("path", type=ScanTargetType())
 @click.option(
     "--format", "fmt", type=click.Choice(["terminal", "json", "sarif"]), default="terminal"
 )
@@ -449,6 +470,8 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@subdir_option
+@show_suppressed_option
 @since_option
 @exclude_option
 @scan_limit_options
@@ -468,6 +491,8 @@ def eval_setup_security(
     recursive: bool,
     enforce: str | None,
     baseline_path: str | None,
+    subdir: str | None,
+    show_suppressed: bool,
     since_ref: str | None,
     exclude: tuple[str, ...],
     max_file_bytes: int,
@@ -478,7 +503,14 @@ def eval_setup_security(
     """Security audit: every policy and heuristic (signal) rule plus the
     security-category block rules, with optional LLM adjudication and review.
     Heuristic findings are claims to read, not verdicts; this command never
-    decides a merge on its own (see harness-autonomy)."""
+    decides a merge on its own (see harness-autonomy). Findings that
+    evaluator-ignore comments in the scanned files suppressed are counted;
+    --show-suppressed lists them and counts them toward --fail-on-*.
+
+    \b
+    PATH is a local directory, a .zip file, or an https:// URL: a Git
+    repository (shallow clone of the default branch) or a .zip download.
+    Add --subdir to scan one directory inside a URL or zip target."""
     if enforce and (fail_on_error or fail_on_warning):
         raise click.UsageError(
             "--enforce is mutually exclusive with --fail-on-error and --fail-on-warning"
@@ -488,11 +520,12 @@ def eval_setup_security(
     from harness_eval.config.presets import security_rules as _security_rules
     from harness_eval.inspection.engine import inspect_setup
 
-    target = Path(path)
     limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
+    reject_for_fetched_target(path, since=since_ref, verify_secrets=verify_secrets)
+    target = open_target(path, subdir, limits)
     setup = discover_setup(
-        name=target.name,
-        path=path,
+        name=target.setup_name,
+        path=str(target.path),
         user_config_dir=user_config,
         recursive=recursive,
         exclude=exclude,
@@ -503,7 +536,12 @@ def eval_setup_security(
         # Opting into the networked OSV check must preserve security-gate
         # semantics: actionable CVE findings participate in --fail-on-error.
         security_rules["security/cve-lookup"] = "error"
+    from harness_eval.inspection.suppression import include_suppressed, inline_suppressed_count
+
     results = inspect_setup(setup, security_rules)
+    if show_suppressed:
+        results = include_suppressed(results)
+    results = relabel_results(results, target)
 
     if baseline_path:
         import json as _json_bl
@@ -514,6 +552,7 @@ def eval_setup_security(
         results = filter_baselined(results, bl_data)
 
     results, skip_notices = _clean_results(results)
+    inline_suppressed = inline_suppressed_count(results)
 
     since: dict[str, Any] | None = None
     if since_ref:
@@ -521,18 +560,20 @@ def eval_setup_security(
 
         def _scan_at_ref(base: Path) -> list[InspectionResult]:
             base_setup = discover_setup(
-                name=target.name,
+                name=target.setup_name,
                 path=str(base),
                 user_config_dir=user_config,
                 recursive=recursive,
                 exclude=exclude,
                 limits=limits,
             )
-            return inspect_setup(base_setup, dict(security_rules))
+            base_results = inspect_setup(base_setup, dict(security_rules))
+            # Judge both sides alike under --show-suppressed.
+            return include_suppressed(base_results) if show_suppressed else base_results
 
         results, since = apply_since(
             results,
-            target,
+            target.path,
             since_ref,
             _scan_at_ref,
             exclude=exclude,
@@ -543,7 +584,7 @@ def eval_setup_security(
         # and only to the provider that issued its format.
         from harness_eval.inspection.secret_verify import verify_results
 
-        root = target.resolve()
+        root = target.path.resolve()
         results = verify_results(results, root if root.is_dir() else root.parent)
 
     rubric_results = []
@@ -693,6 +734,8 @@ def eval_setup_security(
         effective_warnings=effective_warnings,
         false_positive_count=false_positive_count,
         downgraded_count=downgraded_count,
+        inline_suppressed=inline_suppressed,
+        show_suppressed=show_suppressed,
         since=since,
         secrets_verified=verify_secrets,
     )
@@ -700,7 +743,9 @@ def eval_setup_security(
     if fmt == "sarif":
         from harness_eval.output.sarif import format_sarif
 
-        sarif_doc = format_sarif(results, sec_metadata)
+        sarif_doc = relabel_sarif(
+            format_sarif(results, sec_metadata, show_suppressed=show_suppressed), target
+        )
         if since is not None:
             sarif_doc["runs"][0].setdefault("properties", {})["harnessEval.since"] = since
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
