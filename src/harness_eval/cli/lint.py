@@ -135,6 +135,16 @@ def _inject_fix_counts(
     default=None,
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
+@click.option(
+    "--skill-token-budget",
+    type=click.IntRange(min=1),
+    default=None,
+    metavar="TOKENS",
+    help=(
+        "Token limit for a skill body, checked by content/token-budget. "
+        "Default: 5000, the Agent Skills guideline."
+    ),
+)
 @subdir_option
 @show_suppressed_option
 @since_option
@@ -163,6 +173,7 @@ def eval_setup_lint(
     enforce: str | None,
     report_card_path: str | None,
     baseline_path: str | None,
+    skill_token_budget: int | None,
     subdir: str | None,
     show_suppressed: bool,
     since_ref: str | None,
@@ -208,6 +219,8 @@ def eval_setup_lint(
             click.echo("Warning: --fail-on-warning is ignored in watch mode.", err=True)
         if show_suppressed:
             click.echo("Warning: --show-suppressed is ignored in watch mode.", err=True)
+        if skill_token_budget is not None:
+            click.echo("Warning: --skill-token-budget is ignored in watch mode.", err=True)
         run_watch(
             path=path,
             preset=preset,
@@ -223,13 +236,15 @@ def eval_setup_lint(
 
     t0 = time.monotonic()
     from harness_eval.analysis.system import analyze_system
-    from harness_eval.config.presets import lint_rules
+    from harness_eval.config.presets import lint_rules, with_skill_token_budget
     from harness_eval.inspection.engine import inspect_setup
     from harness_eval.inspection.fixer import apply_fixes
     from harness_eval.inspection.suppression import include_suppressed, inline_suppressed_count
     from harness_eval.output.report import format_json, format_terminal
 
-    config_rules = lint_rules(preset, everything=everything)
+    config_rules = with_skill_token_budget(
+        lint_rules(preset, everything=everything), skill_token_budget
+    )
     limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
     scan = open_target(path, subdir, limits)
     target = scan.path
@@ -461,12 +476,15 @@ def eval_setup_lint(
         Path(report_card_path).write_text(json_mod.dumps(card, indent=2), encoding="utf-8")
         cert = card.get("certification", {})
         tier = cert.get("tier", "NONE")
-        click.echo(f"\nCertification: {tier}")
+        # In a structured format stdout is one JSON or SARIF document: the
+        # summary goes to stderr there.
+        to_stderr = fmt != "terminal"
+        click.echo(f"\nCertification: {tier}", err=to_stderr)
         for level in ("basic", "verified", "hardened"):
             info = cert.get(level, {})
             icon = "PASS" if info.get("passed") else "FAIL"
-            click.echo(f"  {level.capitalize()}: {icon} ({info.get('reason', '')})")
-        click.echo(f"Report card written to {report_card_path}")
+            click.echo(f"  {level.capitalize()}: {icon} ({info.get('reason', '')})", err=to_stderr)
+        click.echo(f"Report card written to {report_card_path}", err=to_stderr)
 
     if enforce == "off":
         return

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 # Severities come from RuleMeta.default_severity so a new rule is on by default.
@@ -172,6 +172,25 @@ def lint_rules(preset: str = "recommended", *, everything: bool = False) -> dict
     return select_rules(effects=("advice",), base=base)
 
 
+_TOKEN_BUDGET_RULE = "content/token-budget"
+
+
+def with_skill_token_budget(rules: Mapping[str, Any], budget: int | None) -> dict[str, Any]:
+    """Return *rules* with ``content/token-budget`` limited to *budget* tokens.
+
+    The rule keeps the severity the preset gave it. Nothing changes when
+    *budget* is ``None`` or the rule is not in the set (or is off).
+    """
+    configured = dict(rules)
+    current = configured.get(_TOKEN_BUDGET_RULE)
+    if budget is None or current is None or current == "off":
+        return configured
+    severity = current[0] if isinstance(current, list) else current
+    extra = list(current[1:]) if isinstance(current, list) else []
+    configured[_TOKEN_BUDGET_RULE] = [severity, *extra, {"budget": budget}]
+    return configured
+
+
 __all__ = [
     "PRESETS",
     "PRESET_NAMES",
@@ -187,4 +206,5 @@ __all__ = [
     "security_rules",
     "select_rules",
     "strict_rules",
+    "with_skill_token_budget",
 ]

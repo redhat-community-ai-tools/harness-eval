@@ -51,6 +51,10 @@ All notable changes to this project will be documented in this file.
   wrapper such as `env` or `docker run`. It shares its pattern list with
   `hooks/dangerous-command` (#155).
 
+- `harness-lint --skill-token-budget TOKENS` sets the token limit that
+  `content/token-budget` applies to a skill body, for teams whose limit
+  differs from the 5000-token Agent Skills guideline (#226).
+
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
   and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
@@ -93,6 +97,14 @@ All notable changes to this project will be documented in this file.
 - `--baseline` no longer reports zero auto-fixable findings: filtering by a
   baseline recounts the fixable findings that remain instead of dropping
   the count (#233).
+- `harness-lint --format json|sarif --report-card FILE` printed the
+  certification summary on stdout after the document, so stdout was not
+  valid JSON. In a structured format the summary now goes to stderr.
+- Scanning `.` gave the report an empty setup name (`"setup": ""`); it is
+  now the name of the directory.
+- `harness-autonomy` lists under `coverage.skipped` the harness checks it
+  does not run on one layer of a composed configuration (an overlay or org
+  config, or a remote `base:`). The list was always empty.
 - On Windows, a terminal report sent to a redirected stdout (a pipe, a file,
   a CI log) ended in a `UnicodeEncodeError` traceback: the report draws
   box characters that the locale code page cannot encode. A redirected stdout

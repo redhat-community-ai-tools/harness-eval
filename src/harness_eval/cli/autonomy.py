@@ -222,6 +222,7 @@ def _coverage(
     inline_suppressed_shown: bool = False,
 ) -> dict[str, Any]:
     """What the verdict does and does not rest on."""
+    from harness_eval.inspection.parsers import parse_harness
     from harness_eval.inspection.registry import get_rule
     from harness_eval.inspection.types import ParsedHarness
 
@@ -252,7 +253,9 @@ def _coverage(
 
     skipped: list[dict[str, str]] = []
     for c in setup.by_type(ComponentType.HARNESS):
-        parsed = c.parsed
+        # Discovery does not parse: the scan attaches payloads to its own
+        # copies of the components, so read the harness here.
+        parsed = c.parsed if c.parsed is not None else parse_harness(c.path, c.source_tool)
         if isinstance(parsed, ParsedHarness) and parsed.fields is not None:
             f = parsed.fields
             if not f.layer_complete:
