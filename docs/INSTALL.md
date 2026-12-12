@@ -31,6 +31,7 @@ harness-eval harness-lint . --format sarif          # SARIF output for GitHub co
 harness-eval harness-lint . --format json           # JSON output for scripts
 harness-eval harness-lint . --show-suppressed       # also list findings hidden by evaluator-ignore comments
 harness-eval harness-lint . --since origin/main     # hide findings that already existed at a git ref
+harness-eval harness-lint . --skill-token-budget 8000  # your own token limit for a skill body (default 5000)
 
 # Resource limits on the agent-setup files a scan reads (all scanning commands)
 harness-eval harness-lint . --max-total-bytes 500000000 --max-files 200000

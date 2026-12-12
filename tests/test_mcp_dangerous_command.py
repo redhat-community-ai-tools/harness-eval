@@ -244,7 +244,7 @@ class TestDangerousCommandNegative:
         assert len(findings) == 0
 
     def test_bash_script_no_dash_c(self, tmp_path: Path) -> None:
-        """bash ./run.sh (no -c) should not be scanned."""
+        """A shell running a script file, with nothing dangerous on the line, is clean."""
         findings = _diags(
             tmp_path,
             {"runner": {"command": "bash", "args": ["./run.sh"]}},
