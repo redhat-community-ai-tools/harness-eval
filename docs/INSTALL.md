@@ -144,7 +144,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.3.0
 ```
 
 No API key needed. No LLM calls. Fully deterministic. Posts a summary comment on the PR with the autonomy verdict (PASS / FAIL / REVIEW_REQUIRED), the security and lint results, which components were scanned and which rules ran. The step exposes `autonomy-verdict` and `autonomy-passed` outputs for a downstream policy step. For a check that feeds an auto-merge decision, pinning by commit SHA (e.g. `@<full-sha>`) is the strictest option because a tag can be force-pushed.
@@ -152,7 +152,7 @@ No API key needed. No LLM calls. Fully deterministic. Posts a summary comment on
 ### Options
 
 ```yaml
-      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.3.0
         with:
           path: "."              # directories to scan, one per line (default: repo root)
           mode: "full"           # "essential": only harness-autonomy and harness-gate run (see below)
@@ -180,7 +180,7 @@ only on a defect (a hook that runs a missing script, a `deny` entry that
 matches nothing) or on a trust decision nobody has accepted yet.
 
 ```yaml
-      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.3.0
         with:
           mode: essential
           autonomy-allow-review: "true"   # optional: let REVIEW_REQUIRED pass, fail on defects only
@@ -195,7 +195,7 @@ steps as skipped.
 For monorepos or repos with nested agent configs:
 
 ```yaml
-      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.3.0
         with:
           path: |
             .
@@ -218,7 +218,7 @@ harness-eval harness-security . --recursive
 GitHub Action:
 
 ```yaml
-      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+      - uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.3.0
         with:
           recursive: "true"
 ```

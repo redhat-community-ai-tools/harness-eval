@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [8.3.0] - 2026-12-12
+
 ### Added
 - GitHub Action input `mode: essential` runs only `harness-autonomy` and
   `harness-gate` and skips the security scan, the quality lint and the SARIF

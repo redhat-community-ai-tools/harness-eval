@@ -20,6 +20,6 @@ Skipped Checks:
   YARA scanning skipped: yara-python not installed. Install with: pip install yara-python
 
 ---
-Evaluated with: harness-eval v8.2.0 (cli)
+Evaluated with: harness-eval v8.3.0 (cli)
 Duration: 0.0s | Components: 7
 

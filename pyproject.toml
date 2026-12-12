@@ -1,6 +1,6 @@
 [project]
 name = "harness-eval"
-version = "8.2.0"
+version = "8.3.0"
 description = "Deterministic configuration checks for AI coding agent setups."
 readme = "README.md"
 license = "Apache-2.0"

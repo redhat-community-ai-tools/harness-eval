@@ -108,7 +108,7 @@ decisions). In the GitHub Action, `mode: essential` runs those two steps and
 skips the security scan, the quality lint and the SARIF upload:
 
 ```yaml
-- uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+- uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.3.0
   with:
     mode: essential
 ```
@@ -205,7 +205,7 @@ What it holds to:
 A minimal wiring, as a GitHub Actions step:
 
 ```yaml
-- uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.2.0
+- uses: redhat-community-ai-tools/harness-eval/.github/actions/harness-eval@v8.3.0
   with:
     autonomy-policy: .harness-eval/autonomy-policy.yaml   # optional
     autonomy-allow-review: "false"   # REVIEW_REQUIRED fails the step; set "true" to let a human gate it instead

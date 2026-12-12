@@ -60,8 +60,8 @@ Inspection Results:
 
   MCP Configs (1)
   ────────────────────────────────────────────────────────
-    .mcp.json                                PASS (9 rules)
-      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file, dangerous-command
+    .mcp.json                                PASS (11 rules)
+      checked: valid-config, no-plaintext-secrets, unpinned-package, cross-assistant-divergence, endpoint-integrity, json-duplicate-keys, auto-approve-risk, args-reference-missing-file, dangerous-command, script-untracked, script-not-executable
 
   uncategorized (1)
   ────────────────────────────────────────────────────────
@@ -73,6 +73,6 @@ Uncategorized Files (security-only rules applied):
   .claude/hooks/block-rm.sh
 
 ---
-Evaluated with: harness-eval v8.2.0 (cli)
-Duration: 0.0s | Components: 7 | Rules: 164
-Fingerprint: 31900eeea96d | Revision: (your git commit) | Rules digest: a94a398a2915
+Evaluated with: harness-eval v8.3.0 (cli)
+Duration: 0.0s | Components: 7 | Rules: 170
+Fingerprint: 31900eeea96d | Revision: (your git commit) | Rules digest: f58089faca74
