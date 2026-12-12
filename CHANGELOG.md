@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file.
   setup, with their saved results.
 
 ### Changed
+- `content/token-budget`: count body tokens only (frontmatter excluded)
+  and raise the ceiling from 4000 to 5000, aligning with the Agent Skills
+  progressive-disclosure specification (#226).
 - The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
   passes `--exclude "demo/**"`, because the demo setups fail on purpose.
 
