@@ -10,10 +10,11 @@ from harness_eval.inspection.types import (
     RuleMeta,
     Severity,
 )
+from harness_eval.utils.tokens import count_tokens, is_fallback
 
-DEFAULT_CONTEXT_BUDGET = 20000
+DEFAULT_CONTEXT_BUDGET = 25000
 DEFAULT_CONCURRENT_SKILLS = 5
-ABSOLUTE_CEILING = 4000
+ABSOLUTE_CEILING = 5000
 MAX_LINES = 500
 
 
@@ -23,10 +24,10 @@ class TokenBudget:
         effect="advice",
         default_severity=Severity.WARNING,
         fixable=False,
-        description="Skill should be within adaptive token budget and under 500 lines",
+        description="Skill body should be within adaptive token budget and under 500 lines",
         category=RuleCategory.CONTENT,
         messages={
-            "over_budget": "Skill is {{tokens}} tokens — computed budget is {{budget}} ({{context_budget}} context budget / {{concurrent}} concurrent skills, ceiling {{ceiling}})",
+            "over_budget": "Skill body is {{tokens}} tokens — computed budget is {{budget}} ({{context_budget}} / {{concurrent}} concurrent, ceiling {{ceiling}})",
             "over_lines": "SKILL.md is {{lines}} lines — Anthropic recommends keeping SKILL.md under 500 lines",
         },
         default_suggestion="Split the skill into smaller focused skills, or trim low-value content.",
@@ -47,12 +48,15 @@ class TokenBudget:
         concurrent = max(concurrent, 1)
         budget = min(DEFAULT_CONTEXT_BUDGET // concurrent, ABSOLUTE_CEILING)
 
-        if skill.tokens > budget:
+        body_tokens = count_tokens(skill.body) if skill.body else 0
+
+        if body_tokens > budget:
+            token_str = f"~{body_tokens}" if is_fallback() else str(body_tokens)
             context.report(
                 ReportDescriptor(
                     message_id="over_budget",
                     data={
-                        "tokens": str(skill.tokens),
+                        "tokens": token_str,
                         "budget": str(budget),
                         "context_budget": str(DEFAULT_CONTEXT_BUDGET),
                         "concurrent": str(concurrent),

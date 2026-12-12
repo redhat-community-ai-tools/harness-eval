@@ -87,11 +87,13 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          if echo "$PR_TITLE" | grep -qiE '^(feat|fix|refactor|perf|security)'; then
-            if git diff --name-only origin/main...HEAD | grep -q '^CHANGELOG.md$'; then
+          # refactor is exempt: CLAUDE.md asks for an entry only when behaviour changes.
+          if grep -qiE '^(feat|fix|perf|security)' <<< "$PR_TITLE"; then
+            changed=$(git diff --name-only origin/main...HEAD)
+            if grep -qx 'CHANGELOG.md' <<< "$changed"; then
               echo "CHANGELOG.md updated."
             else
-              echo "::error::PR title starts with feat/fix/refactor/perf/security but CHANGELOG.md was not modified."
+              echo "::error::PR title starts with feat/fix/perf/security but CHANGELOG.md was not modified."
               echo "Add an entry under [Unreleased] in CHANGELOG.md."
               exit 1
             fi

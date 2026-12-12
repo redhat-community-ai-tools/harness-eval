@@ -70,6 +70,10 @@ class Finding:
     # this finding. Such findings live in ``InspectionResult.suppressed_diagnostics``
     # and only reach a report with ``--show-suppressed``.
     suppressed: bool = False
+    # Set only by `harness-security --verify-secrets` on a finding that
+    # reports a literal secret: {"state": verified|rejected|unknown,
+    # "provider": ..., "reason": ...}. Never holds the secret itself.
+    verification: dict[str, str] | None = None
 
 
 def finding_data_field(finding: Finding) -> dict[str, Any]:
@@ -83,6 +87,8 @@ def finding_data_field(finding: Finding) -> dict[str, Any]:
             out[key] = value
     if finding.suppressed:
         out["suppressed"] = True
+    if finding.verification is not None:
+        out["verification"] = dict(finding.verification)
     return out
 
 

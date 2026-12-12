@@ -345,3 +345,25 @@ def test_autonomy_block_finding_still_fails_and_is_not_counted(tmp_path: Path) -
     data = json.loads(result.output)
     assert "frontmatter/description-required" in {f["rule"] for f in data["blocking"]}
     assert data["coverage"]["inline_suppressed"] == 0
+
+
+def test_since_treats_a_suppressed_finding_on_the_base_as_pre_existing(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import subprocess
+
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    root = _lint_setup(tmp_path)
+    git = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-qm", "base"], check=True)
+
+    result = _invoke(
+        "harness-lint", str(root), "--show-suppressed", "--since", "HEAD", "--format", "json"
+    )
+    data = json.loads(result.stdout)
+    assert data["since"]["suppressed"] == 1
+    # The base had the same suppressed finding, so nothing is reported as new.
+    assert '"suppressed": true' not in json.dumps(data["inspection"])
+    assert result.exit_code == 0, result.output

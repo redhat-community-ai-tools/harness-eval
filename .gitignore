@@ -23,8 +23,3 @@ repositories/SkillSpector
 
 # The demo ships a fake .env on purpose (security/credential-file-present).
 !demo/setups/04-leaky-skill/.claude/skills/deploy/.env
-
-# The demo attack examples ship inside demo/attack-examples.zip. Never commit
-# the extracted copies: AI review bots that scan this repo block on them.
-demo/skills/quick-setup/
-demo/setups/06-hidden-instructions/

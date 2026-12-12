@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import json as json_mod
 from pathlib import Path
+from typing import Any
 
 import click
 
 from harness_eval.cli import cli
 from harness_eval.cli._helpers import (
+    apply_since,
     emit_output,
     exclude_option,
     scan_limit_options,
     scan_limits_from,
+    since_option,
 )
-from harness_eval.inspection.types import Severity, finding_data_field
+from harness_eval.inspection.types import InspectionResult, Severity, finding_data_field
 
 
 @cli.command("harness-gate")
@@ -33,6 +36,7 @@ from harness_eval.inspection.types import Severity, finding_data_field
     default=None,
     help="Baseline JSON file. Suppress baselined findings.",
 )
+@since_option
 @click.option(
     "--include-provisional",
     is_flag=True,
@@ -56,6 +60,7 @@ def harness_gate(
     path: str,
     fmt: str | None,
     baseline_path: str | None,
+    since_ref: str | None,
     include_provisional: bool,
     output_path: str | None,
     recursive: bool,
@@ -74,6 +79,7 @@ def harness_gate(
 
     config_rules = gate_rules(include_provisional=include_provisional)
     target = Path(path)
+    limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
 
     setup = None
     scan_catalog = None
@@ -85,7 +91,7 @@ def harness_gate(
             path=path,
             recursive=recursive,
             exclude=exclude,
-            limits=scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth),
+            limits=limits,
         )
         scan_catalog = build_scan_catalog(path)
         results = inspect_setup(setup, config_rules, catalog=scan_catalog)
@@ -102,6 +108,36 @@ def harness_gate(
         before = sum(len(r.diagnostics) for r in results)
         results = filter_baselined(results, bl_data)
         baseline_suppressed = before - sum(len(r.diagnostics) for r in results)
+
+    since: dict[str, Any] | None = None
+    if since_ref:
+
+        def _scan_at_ref(base: Path) -> list[InspectionResult]:
+            if not base.is_dir():
+                from harness_eval.cli.lint import _inspect_single_file
+
+                return _inspect_single_file(base, dict(config_rules))
+            base_setup = discover_setup(
+                name=target.name,
+                path=str(base),
+                recursive=recursive,
+                exclude=exclude,
+                limits=limits,
+            )
+            return inspect_setup(base_setup, dict(config_rules), catalog=scan_catalog)
+
+        results, since = apply_since(
+            results,
+            target,
+            since_ref,
+            _scan_at_ref,
+            exclude=exclude,
+            max_file_bytes=max_file_bytes,
+        )
+        # stderr: the default and JSON outputs are line/list formats a caller parses.
+        from harness_eval.since import since_terminal_line
+
+        click.echo(since_terminal_line(since), err=True)
 
     findings = [d for r in results for d in r.diagnostics]
 
@@ -130,6 +166,8 @@ def harness_gate(
             evidence=evidence,
         )
         sarif_doc = format_sarif(results, metadata, scan_root=path)
+        if since is not None:
+            sarif_doc["runs"][0].setdefault("properties", {})["harnessEval.since"] = since
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
     elif fmt == "json":
         out = [

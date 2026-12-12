@@ -11,15 +11,17 @@ import click
 
 from harness_eval.cli import cli
 from harness_eval.cli._helpers import (
+    apply_since,
     emit_output,
     exclude_option,
     scan_limit_options,
     scan_limits_from,
     show_suppressed_option,
+    since_option,
     suppression_notice,
 )
 from harness_eval.core.setup import discover_setup
-from harness_eval.inspection.types import finding_data_field
+from harness_eval.inspection.types import InspectionResult, finding_data_field
 from harness_eval.output.metadata import EvalMetadata
 
 
@@ -125,6 +127,7 @@ def _inject_fix_counts(
     help="Path to baseline JSON file. Suppress baselined findings.",
 )
 @show_suppressed_option
+@since_option
 @exclude_option
 @click.option(
     "--rules-from-target",
@@ -151,6 +154,7 @@ def eval_setup_lint(
     report_card_path: str | None,
     baseline_path: str | None,
     show_suppressed: bool,
+    since_ref: str | None,
     exclude: tuple[str, ...],
     max_file_bytes: int,
     max_total_bytes: int,
@@ -167,6 +171,9 @@ def eval_setup_lint(
         raise click.UsageError(
             "--enforce is mutually exclusive with --fail-on-error and --fail-on-warning"
         )
+
+    if watch and since_ref:
+        raise click.UsageError("--since cannot be combined with --watch")
 
     if watch:
         from harness_eval.watch import run_watch
@@ -205,6 +212,7 @@ def eval_setup_lint(
     limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
 
     system = None
+    since: dict[str, Any] | None = None
 
     if target.is_dir():
         setup = discover_setup(
@@ -234,6 +242,30 @@ def eval_setup_lint(
             results = filter_baselined(results, bl_data)
             baseline_suppressed = before - sum(len(r.diagnostics) for r in results)
 
+        if since_ref:
+
+            def _scan_at_ref(base: Path) -> list[InspectionResult]:
+                base_setup = discover_setup(
+                    name=target.name,
+                    path=str(base),
+                    user_config_dir=user_config,
+                    recursive=recursive,
+                    exclude=exclude,
+                    limits=limits,
+                )
+                base_results = inspect_setup(base_setup, dict(config_rules), catalog=scan_catalog)
+                # Judge both sides alike under --show-suppressed.
+                return include_suppressed(base_results) if show_suppressed else base_results
+
+            results, since = apply_since(
+                results,
+                target,
+                since_ref,
+                _scan_at_ref,
+                exclude=exclude,
+                max_file_bytes=max_file_bytes,
+            )
+
         system = analyze_system(setup)
 
         metadata = EvalMetadata(
@@ -259,6 +291,19 @@ def eval_setup_lint(
         results = _inspect_single_file(target, config_rules)
         if show_suppressed:
             results = include_suppressed(results)
+        if since_ref:
+            results, since = apply_since(
+                results,
+                target,
+                since_ref,
+                lambda base: (
+                    include_suppressed(_inspect_single_file(base, config_rules))
+                    if show_suppressed
+                    else _inspect_single_file(base, config_rules)
+                ),
+                exclude=exclude,
+                max_file_bytes=max_file_bytes,
+            )
 
         metadata = EvalMetadata(
             version=EvalMetadata.get_version(),
@@ -292,6 +337,8 @@ def eval_setup_lint(
         _inject_fix_counts(
             run_props, fixable_count, total_fixed, files_fixed, applied=fix, sarif=True
         )
+        if since is not None:
+            run_props["harnessEval.since"] = since
         emit_output(json_mod.dumps(sarif_doc, indent=2), output_path)
     elif fmt == "json":
         if system is not None:
@@ -327,6 +374,8 @@ def eval_setup_lint(
         data["inline_suppressed"] = inline_suppressed
         data["show_suppressed"] = show_suppressed
         _inject_fix_counts(data, fixable_count, total_fixed, files_fixed, applied=fix)
+        if since is not None:
+            data["since"] = since
         emit_output(json_mod.dumps(data, indent=2), output_path)
     else:
         if system is not None:
@@ -352,6 +401,10 @@ def eval_setup_lint(
                 lines_out.append(notice)
             lines_out.append(metadata.format_terminal())
             text = "\n".join(lines_out)
+        if since is not None:
+            from harness_eval.since import since_terminal_line
+
+            text = text.rstrip("\n") + "\n" + since_terminal_line(since)
         emit_output(text, output_path)
 
     if fmt == "terminal":
@@ -402,7 +455,7 @@ def eval_setup_lint(
             raise SystemExit(1)
 
 
-def _inspect_single_file(target, config_rules):
+def _inspect_single_file(target: Path, config_rules: dict[str, Any]) -> list[InspectionResult]:
     """Inspect a single file, auto-detecting its type."""
     from harness_eval.inspection.engine import (
         lint,
