@@ -1,0 +1,79 @@
+============================================================
+Setup Assessment: 07-huge-skill
+============================================================
+Detected tools: Claude Code
+Components: 6
+Total tokens: 12777
+
+Summary: 2 warnings
+Top issues:
+  1. [WARNING] content/token-budget in setups/07-huge-skill/.claude/skills/api-guide/SKILL.md:1
+  2. [WARNING] content/token-budget in setups/07-huge-skill/.claude/skills/api-guide/SKILL.md:5
+
+Legend:
+────────────────────────────────────────────────────────────
+  PASS     Rule checked, no issues found
+  FAIL     Rule checked, error found (must fix)
+  WARNING  Rule checked, potential issue (should review)
+  SKIP     Check was skipped (missing dependency or N/A)
+
+Token Budget:
+────────────────────────────────────────────────────────────
+  Always-loaded (CLAUDE.md, hooks): 96 tokens (1%)
+  On-demand (skills, commands, agents): 12681 tokens (99%)
+  By type:
+    skill         12644 tokens (99%)
+    claude_md        49 tokens (0%)
+    hooks            47 tokens (0%)
+    mcp_config       37 tokens (0%)
+
+Trigger Analysis:
+────────────────────────────────────────────────────────────
+  3/3 skills have descriptions
+
+Findings:
+────────────────────────────────────────────────────────────
+  WARNING  One component (skill/api-guide) uses 97% of the total token budget.
+
+Inspection Results:
+────────────────────────────────────────────────────────────
+  7 components inspected, 0 errors, 2 warnings
+
+  Skills (3)
+  ────────────────────────────────────────────────────────
+    api-guide                                2 warnings
+        WARNING  token-budget: Skill is 12440 tokens — computed budget is 4000 (20000 context budget / 5 concurrent skills, ceiling 4000)
+                 Fix: Split the skill into smaller focused skills, or trim low-value content.
+        WARNING  token-budget: SKILL.md is 976 lines — Anthropic recommends keeping SKILL.md under 500 lines
+                 Fix: Split the skill into smaller focused skills, or trim low-value content.
+    pr-review                                PASS (13 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+    release-notes                            PASS (13 rules)
+      checked: description-quality, token-budget, broken-references, circular-references, duplicate-detection, imprecise-instruction, redundant-guidance, unfinished-content, stale-references, config-instruction-conflict, description-length, total-description-budget, scope-grab-description
+
+  Hooks (1)
+  ────────────────────────────────────────────────────────
+    hooks                                    PASS
+
+  CLAUDE.md (1)
+  ────────────────────────────────────────────────────────
+    CLAUDE.md                                PASS (1 rules)
+      checked: skill-duplication
+
+  MCP Configs (1)
+  ────────────────────────────────────────────────────────
+    .mcp.json                                PASS (1 rules)
+      checked: cross-assistant-divergence
+
+  uncategorized (1)
+  ────────────────────────────────────────────────────────
+    block-rm                                 PASS
+
+Uncategorized Files (security-only rules applied):
+────────────────────────────────────────────────────────────
+  .claude/hooks/block-rm.sh
+
+---
+Evaluated with: harness-eval v8.1.0 (cli)
+Duration: 0.0s | Components: 7 | Rules: 41
+Fingerprint: d32852a242ad | Revision: (your git commit) | Rules digest: 4e9ca7bb82e8

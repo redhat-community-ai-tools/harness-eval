@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "preToolUse": [
+      {
+        "matcher": "bash",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/block-rm.sh" }
+        ]
+      }
+    ]
+  }
+}

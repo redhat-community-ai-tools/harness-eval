@@ -65,6 +65,9 @@ Evidence:
 Also available as a [GitHub Action, Tekton Task, Claude Code plugin, Cursor
 commands and pre-commit hook](docs/INSTALL.md).
 
+New to harness-eval? The [hands-on demo](demo/README.md) has example skills and
+setups, some broken on purpose, to scan in five minutes.
+
 ## Using it in an auto-merge policy (ADLC)
 
 An agent-driven development lifecycle merges some changes without a human in

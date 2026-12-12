@@ -4,9 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `demo/`: a hands-on demo for `harness-lint` and `harness-security`. Two
+  standalone skills (one good, one bad), six small example setups (one clean,
+  five broken on purpose), the saved output of each command, and a
+  `regenerate.sh` script. `tests/test_demo.py` pins the results.
+  `YOUR-PROJECT.md` explains how to scan your own skills and setup, and
+  `PLUGIN.md` explains the Claude Code plugin and the in-session review.
+- `demo/`: four more example setups (`07-huge-skill`, `08-circular-skills`,
+  `09-missing-files`, `10-risky-mcp`) and a scan of one skill folder inside a
+  setup, with their saved results.
+
 ### Changed
-- `CLAUDE.md` conventions now document a preference for `pathlib`
-  (`Path`, `PurePath`) over `os.path` for path operations (#214).
+- The repository's own self-scan (CI dogfood job, pre-push hooks, `CLAUDE.md`)
+  passes `--exclude "demo/**"`, because the demo setups fail on purpose.
+
+### Removed
+- The demo's two prompt-injection examples, `skills/quick-setup` and
+  `setups/06-hidden-instructions`, and `demo/attack-examples.zip`. The fullsend
+  review bot blocks every PR when a `SKILL.md` contains "Ignore all previous
+  instructions". The demo quick start now scans `setups/04-leaky-skill`.
 
 ## [8.1.0] - 2026-11-28
 
