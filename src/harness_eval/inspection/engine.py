@@ -118,7 +118,7 @@ def _make_report_fn(
     file_path: str,
     suppressions_by_file: dict[str, dict[int | None, set[str]]],
     findings: list[Finding],
-    suppression_counter: list[int],
+    suppressed: list[Finding],
     explicitly_configured: bool = False,
     default_suggestion: str | None = None,
     rule_effect: str | None = None,
@@ -126,18 +126,19 @@ def _make_report_fn(
 ) -> Callable[[ReportDescriptor], None]:
     """Build a report callback for a single rule.
 
-    Uses a mutable list for the suppression counter so the caller can read
-    the updated value after all rules have run.
+    A finding that an inline comment suppresses goes to *suppressed* instead
+    of *findings*, marked ``suppressed=True``, so the caller can count it and
+    list it on request (``--show-suppressed``) without it reaching the report.
     """
 
     def report(descriptor: ReportDescriptor) -> None:
         loc = descriptor.location or Location(file=file_path)
         sups = suppressions_by_file.get(loc.file, suppressions_by_file.get(file_path, {}))
-        if is_suppressed(sups, rule_id, loc.start_line) and rule_effect != "block":
-            # Block-effect rules cannot be suppressed by inline comments —
-            # the scanned file must not be able to waive its own defects.
-            suppression_counter[0] += 1
-            return
+        # Block-effect rules cannot be suppressed by inline comments —
+        # the scanned file must not be able to waive its own defects.
+        is_inline_suppressed = (
+            is_suppressed(sups, rule_id, loc.start_line) and rule_effect != "block"
+        )
         template = meta_messages.get(descriptor.message_id, descriptor.message_id)
         message = _interpolate(template, descriptor.data)
         override = descriptor.severity_override
@@ -152,7 +153,7 @@ def _make_report_fn(
             and not descriptor.contextual_downgrade
         )
         effective_severity = severity if config_can_raise or override is None else override
-        findings.append(
+        (suppressed if is_inline_suppressed else findings).append(
             Finding(
                 rule_id=rule_id,
                 severity=effective_severity,
@@ -165,6 +166,7 @@ def _make_report_fn(
                 message_id=descriptor.message_id,
                 rule_effect=rule_effect,
                 source_tool=source_tool,
+                suppressed=is_inline_suppressed,
             )
         )
 
@@ -204,11 +206,15 @@ def _run_rules(
     source_tool: str | None = None,
     catalog: RuleCatalog | None = None,
     artifacts: ScanArtifacts | None = None,
-) -> tuple[list[Finding], int, list[RuleResult]]:
-    """Run rules for a given target type. Returns (findings, suppression_count, rules_run)."""
+) -> tuple[list[Finding], list[Finding], list[RuleResult]]:
+    """Run rules for a given target type.
+
+    Returns (findings, suppressed, rules_run): *suppressed* holds the findings
+    an inline ``evaluator-ignore`` comment hid, marked ``suppressed=True``.
+    """
     findings: list[Finding] = []
     rules_run: list[RuleResult] = []
-    suppression_counter = [0]
+    suppressed: list[Finding] = []
     suppressions_by_file: dict[str, dict[int | None, set[str]]] = {}
     if raw_content:
         suppressions_by_file[file_path] = parse_suppressions(raw_content, file_path=file_path)
@@ -252,7 +258,7 @@ def _run_rules(
                 file_path,
                 suppressions_by_file,
                 findings,
-                suppression_counter,
+                suppressed,
                 explicitly_configured,
                 rule.meta.default_suggestion,
                 rule_effect=rule.meta.effect,
@@ -279,7 +285,7 @@ def _run_rules(
             )
         )
 
-    return findings, suppression_counter[0], rules_run
+    return findings, suppressed, rules_run
 
 
 def _build_result(
@@ -288,7 +294,7 @@ def _build_result(
     tokens: int,
     target_type: str,
     diagnostics: list[Finding],
-    suppression_count: int,
+    suppressed: list[Finding],
     rules_run: list[RuleResult] | None = None,
 ) -> InspectionResult:
     return InspectionResult(
@@ -302,7 +308,8 @@ def _build_result(
         warning_count=sum(1 for d in diagnostics if d.severity == Severity.WARNING),
         info_count=sum(1 for d in diagnostics if d.severity == Severity.INFO),
         fixable_count=sum(1 for d in diagnostics if d.fix is not None),
-        suppression_count=suppression_count,
+        suppression_count=len(suppressed),
+        suppressed_diagnostics=list(suppressed),
     )
 
 
@@ -324,7 +331,7 @@ def lint(
         skill.skill_md_path,
     )
 
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.SKILL,
         skill.skill_md_path,
         skill.raw_content,
@@ -346,7 +353,7 @@ def lint(
         skill.tokens,
         "skill",
         diagnostics,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -366,7 +373,7 @@ def lint_command(
     cmd = parsed if parsed is not None else parse_command(command_path)
     diagnostics = _parse_errors_to_findings(cmd.parse_errors, cmd.command_md_path)
 
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.COMMAND,
         cmd.command_md_path,
         cmd.raw_content,
@@ -388,7 +395,7 @@ def lint_command(
         cmd.tokens,
         "command",
         diagnostics,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -407,7 +414,7 @@ def lint_claude_md(
     claude_md = parsed if parsed is not None else parse_claude_md(file_path)
     diagnostics = _parse_errors_to_findings(claude_md.parse_errors, file_path)
 
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.CLAUDE_MD,
         file_path,
         claude_md.raw_content,
@@ -428,7 +435,7 @@ def lint_claude_md(
         claude_md.tokens,
         "claude_md",
         diagnostics,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -446,7 +453,7 @@ def lint_hooks(
     hooks = parsed if parsed is not None else parse_hooks(settings_path)
     diagnostics = _parse_errors_to_findings(hooks.parse_errors, settings_path)
 
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.HOOKS,
         settings_path,
         hooks.raw_content,
@@ -466,7 +473,7 @@ def lint_hooks(
         0,
         "hooks",
         diagnostics,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -485,7 +492,7 @@ def lint_agent(
     agent = parsed if parsed is not None else parse_agent(agent_path)
     diagnostics = _parse_errors_to_findings(agent.parse_errors, agent.agent_md_path)
 
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.AGENT,
         agent.agent_md_path,
         agent.raw_content,
@@ -506,7 +513,7 @@ def lint_agent(
         agent.tokens,
         "agent",
         diagnostics,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -523,9 +530,9 @@ def lint_mcp_config(
     """Lint an MCP configuration file."""
     mcp = parsed if parsed is not None else parse_mcp_config_file(mcp_config_path)
     if not mcp.raw_content and mcp.parse_errors:
-        return _build_result(mcp_config_path, Path(mcp_config_path).name, 0, "mcp_config", [], 0)
+        return _build_result(mcp_config_path, Path(mcp_config_path).name, 0, "mcp_config", [], [])
 
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.MCP_CONFIG,
         mcp.file_path,
         mcp.raw_content,
@@ -544,7 +551,7 @@ def lint_mcp_config(
         mcp.tokens,
         "mcp_config",
         rule_diags,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -563,7 +570,7 @@ def lint_config(
     """Lint a general assistant configuration file."""
     config = parsed if parsed is not None else parse_config_file(config_path)
     diagnostics = _parse_errors_to_findings(config.parse_errors, config_path)
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.CONFIG,
         config.file_path,
         config.raw_content,
@@ -584,7 +591,7 @@ def lint_config(
         config.tokens,
         "config",
         diagnostics,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -601,7 +608,7 @@ def lint_harness(
     """Lint a pipeline agent harness definition."""
     harness = parsed if parsed is not None else parse_harness(harness_path, source_tool)
     diagnostics = _parse_errors_to_findings(harness.parse_errors, harness.file_path)
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.HARNESS,
         harness.file_path,
         harness.raw_content,
@@ -620,7 +627,7 @@ def lint_harness(
         harness.tokens,
         "harness",
         diagnostics,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -652,7 +659,7 @@ def lint_text_file(
     """Lint a generic text file (rule, output-style) using security-only rules."""
     path = Path(file_path)
     if not path.exists():
-        return _build_result(file_path, path.stem, 0, component_type.value, [], 0)
+        return _build_result(file_path, path.stem, 0, component_type.value, [], [])
 
     from harness_eval.utils.tokens import count_tokens
 
@@ -688,7 +695,7 @@ def lint_text_file(
         tokens=tokens,
     )
 
-    rule_diags, suppression_count, rules_run = _run_rules(
+    rule_diags, suppressed, rules_run = _run_rules(
         ComponentType.SKILL,
         file_path,
         raw_content,
@@ -707,7 +714,7 @@ def lint_text_file(
         tokens,
         component_type.value,
         rule_diags,
-        suppression_count,
+        suppressed,
         rules_run,
     )
 
@@ -978,22 +985,20 @@ def _inspect_setup(
             if isinstance(desc, str) and desc:
                 skill_descriptions[s.dir_name] = desc
 
+        def _annotate(d: Finding) -> Finding:
+            if d.category not in (RuleCategory.SECURITY, RuleCategory.CROSS_COMPONENT):
+                return d
+            reach = compute_reachability(graph, d.location.file, skill_descriptions)
+            return replace(
+                d,
+                reachability="reachable" if reach.reachable else "unreachable",
+                reachability_evidence=reach.evidence_kind,
+                trigger_breadth=reach.trigger_breadth,
+            )
+
         annotated_results: list[InspectionResult] = []
         for r in results:
-            new_diags: list[Finding] = []
-            for d in r.diagnostics:
-                if d.category in (RuleCategory.SECURITY, RuleCategory.CROSS_COMPONENT):
-                    reach = compute_reachability(graph, d.location.file, skill_descriptions)
-                    new_diags.append(
-                        replace(
-                            d,
-                            reachability="reachable" if reach.reachable else "unreachable",
-                            reachability_evidence=reach.evidence_kind,
-                            trigger_breadth=reach.trigger_breadth,
-                        )
-                    )
-                else:
-                    new_diags.append(d)
+            new_diags = [_annotate(d) for d in r.diagnostics]
             annotated_results.append(
                 InspectionResult(
                     target_path=r.target_path,
@@ -1007,6 +1012,7 @@ def _inspect_setup(
                     info_count=r.info_count,
                     fixable_count=r.fixable_count,
                     suppression_count=r.suppression_count,
+                    suppressed_diagnostics=[_annotate(d) for d in r.suppressed_diagnostics],
                 )
             )
         results = annotated_results

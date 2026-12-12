@@ -28,6 +28,14 @@ All notable changes to this project will be documented in this file.
   terminal, JSON (`verification`) and SARIF output. Each secret is sent only
   to the provider that issued its format (GitHub, Anthropic, OpenAI); other
   values are never sent. A live secret is raised to an error.
+- `harness-security`, `harness-lint` and `harness-autonomy` report how many
+  findings `evaluator-ignore` comments in the scanned files suppressed, so a
+  skill cannot hide its own findings silently. The count is in the terminal
+  output, JSON (`inline_suppressed`) and SARIF (`inlineSuppressed`).
+- `--show-suppressed` on `harness-security`, `harness-lint` and
+  `harness-autonomy` lists those findings, marked as suppressed
+  (`"suppressed": true` in JSON, an `inSource` SARIF suppression), and counts
+  them toward `--fail-on-*`, `--enforce strict` and the autonomy verdict.
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)
