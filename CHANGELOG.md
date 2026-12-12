@@ -21,6 +21,13 @@ All notable changes to this project will be documented in this file.
   findings already present there are hidden and counted (`since` in JSON and
   SARIF). Combines with `--baseline`; unknown refs and non-git targets are
   usage errors.
+- `harness-security --verify-secrets` (opt-in, networked) checks whether a
+  literal secret reported by `mcp/no-plaintext-secrets`,
+  `hooks/env-credential-override` or `security/credential-file-present` is
+  live, and labels the finding `verified`, `rejected` or `unknown` in
+  terminal, JSON (`verification`) and SARIF output. Each secret is sent only
+  to the provider that issued its format (GitHub, Anthropic, OpenAI); other
+  values are never sent. A live secret is raised to an error.
 
 ### Changed
 - `content/token-budget`: count body tokens only (frontmatter excluded)

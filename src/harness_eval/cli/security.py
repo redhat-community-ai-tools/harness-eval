@@ -49,6 +49,7 @@ class _SecurityReport:
     false_positive_count: int
     downgraded_count: int
     since: dict[str, Any] | None = None
+    secrets_verified: bool = False
 
 
 def _parse_adjudication_response(
@@ -237,6 +238,10 @@ def _format_json_security(report: _SecurityReport) -> str:
     output["findings"] = findings_list
     if report.since is not None:
         output["since"] = report.since
+    if report.secrets_verified:
+        from harness_eval.inspection.secret_verify import verification_counts
+
+        output["secret_verification"] = verification_counts(report.results)
     output["metadata"] = report.metadata.to_dict()
     if report.skip_notices:
         output["skipped_checks"] = report.skip_notices
@@ -252,12 +257,39 @@ def _format_json_security(report: _SecurityReport) -> str:
     return json_mod.dumps(output, indent=2)
 
 
+def _echo_secret_verification(results: list[InspectionResult]) -> None:
+    from harness_eval.inspection.secret_verify import VERIFIED, verification_counts
+
+    counts = verification_counts(results)
+    click.echo(
+        f"Secret verification: {counts['verified']} verified (live), "
+        f"{counts['rejected']} rejected, {counts['unknown']} unknown"
+    )
+    live = [
+        (r, d)
+        for r in results
+        for d in r.diagnostics
+        if d.verification and d.verification.get("state") == VERIFIED
+    ]
+    if live:
+        click.secho(
+            f"LIVE SECRETS: {len(live)} finding(s) hold a key the provider accepted. "
+            "Revoke and rotate it now; removing it from the file is not enough.",
+            fg="red",
+            bold=True,
+        )
+        for r, d in live:
+            click.secho(f"  {r.target_type}/{r.target_name}: {d.message}", fg="red", bold=True)
+    click.echo("")
+
+
 def _format_terminal_security(report: _SecurityReport) -> None:
     raw_errors = sum(r.error_count for r in report.results)
     raw_warnings = sum(r.warning_count for r in report.results)
     components_with_findings = [r for r in report.results if r.diagnostics]
     clean_count = len(report.results) - len(components_with_findings)
 
+    from harness_eval.inspection.secret_verify import verification_tag
     from harness_eval.output.report import format_header
 
     click.echo(
@@ -282,6 +314,9 @@ def _format_terminal_security(report: _SecurityReport) -> None:
         click.echo(since_terminal_line(report.since))
     click.echo("")
 
+    if report.secrets_verified:
+        _echo_secret_verification(report.results)
+
     if components_with_findings:
         click.echo("Security Findings:")
         click.echo(f"{'─' * 60}")
@@ -299,18 +334,21 @@ def _format_terminal_security(report: _SecurityReport) -> None:
                 sev = "FAIL" if d.severity.value == "error" else "WARNING"
                 short_rule = d.rule_id.split("/", 1)[-1]
                 af = adj_by_msg.get(d.message)
+                message = d.message
+                if d.verification:
+                    message = f"{message} {verification_tag(d.verification)}"
                 if af and af.is_false_positive:
                     click.echo(
-                        f"    {sev:<8} {short_rule}: {d.message}"
+                        f"    {sev:<8} {short_rule}: {message}"
                         f"\n             -> FALSE POSITIVE: {af.reasoning}"
                     )
                 elif af and af.verdict == "DOWNGRADED":
                     click.echo(
-                        f"    {sev:<8} {short_rule}: {d.message}"
+                        f"    {sev:<8} {short_rule}: {message}"
                         f"\n             -> DOWNGRADED: {af.reasoning}"
                     )
                 else:
-                    click.echo(f"    {sev:<8} {short_rule}: {d.message}")
+                    click.echo(f"    {sev:<8} {short_rule}: {message}")
         click.echo("")
 
     if clean_count > 0:
@@ -361,6 +399,18 @@ def _format_terminal_security(report: _SecurityReport) -> None:
     is_flag=True,
     help="Query OSV.dev for dependency vulnerabilities (requires network access).",
 )
+@click.option(
+    "--verify-secrets",
+    is_flag=True,
+    help=(
+        "Check whether literal secrets found in the configuration are live "
+        "(requires network access). Only recognised token formats are checked, "
+        "each sent only to the provider that issued it: GitHub tokens to "
+        "api.github.com, Anthropic keys (sk-ant-) to api.anthropic.com, OpenAI "
+        "keys (sk-proj-) to api.openai.com. A secret is never sent anywhere "
+        "else; any other value is not sent at all and is reported as unknown."
+    ),
+)
 @llm_options
 @click.option(
     "--fail-on-error",
@@ -405,6 +455,7 @@ def eval_setup_security(
     output_path: str | None,
     review: bool,
     cve_lookup: bool,
+    verify_secrets: bool,
     provider: str,
     model: str | None,
     base_url: str | None,
@@ -484,6 +535,13 @@ def eval_setup_security(
             exclude=exclude,
             max_file_bytes=max_file_bytes,
         )
+    if verify_secrets:
+        # Opt-in network check; the only place a secret leaves the machine,
+        # and only to the provider that issued its format.
+        from harness_eval.inspection.secret_verify import verify_results
+
+        root = target.resolve()
+        results = verify_results(results, root if root.is_dir() else root.parent)
 
     rubric_results = []
     adjudication_map: dict[str, list[AdjudicatedFinding]] = {}
@@ -635,6 +693,7 @@ def eval_setup_security(
         false_positive_count=false_positive_count,
         downgraded_count=downgraded_count,
         since=since,
+        secrets_verified=verify_secrets,
     )
 
     if fmt == "sarif":

@@ -16,7 +16,7 @@ commands select on that declaration:
 |---------|------|---------|
 | `harness-autonomy` | `block` + `policy` rules at gating or provisional tier | The merge decision: can this change land without a person? |
 | `harness-gate` | `block` rules at gating tier | Is the configuration broken? |
-| `harness-security` | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup | What should a security reviewer read? |
+| `harness-security` | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup and secret verification | What should a security reviewer read? |
 | `harness-lint` | `advice` rules plus system analysis | How healthy is the setup? |
 
 ## Attacker model
@@ -60,6 +60,34 @@ the host OS or the AI runtime itself.
 - **Supply chain risks**: validates MCP server configurations, detects
   cross-component flows through phantom MCP tool references, and scans for
   known CVEs via OSV.dev
+
+## Network use
+
+Every command is offline unless one of these opt-in flags is passed:
+
+- `harness-security --cve` sends dependency names and versions to OSV.dev.
+- `harness-security --review` (and `harness-review`) sends component text to
+  the configured LLM provider, with likely secrets redacted first.
+- `harness-security --verify-secrets` checks whether a literal secret reported
+  by `mcp/no-plaintext-secrets`, `hooks/env-credential-override` or
+  `security/credential-file-present` is live. Only a value whose format names
+  its issuer is checked, and it is sent only to that issuer, in one read-only
+  HTTPS request with a 5-second timeout, no retries and no redirects:
+  GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`) to
+  `GET https://api.github.com/user`, Anthropic keys (`sk-ant-`) to
+  `GET https://api.anthropic.com/v1/models`, OpenAI keys (`sk-proj-`, or
+  `sk-` with OpenAI's `T3BlbkFJ` marker) to
+  `GET https://api.openai.com/v1/models`. Any other value, including a bare
+  `sk-` key that several vendors issue, is never sent and is reported as
+  `unknown`. Each distinct secret is checked once, at most 50 per run, and
+  the secret never appears in terminal, JSON or SARIF output. A scanned
+  repository can therefore cause at most those requests to those three hosts,
+  and learns nothing from them. Run it where outbound requests are not
+  rewritten: a proxy that injects its own credentials for these hosts makes
+  every key look live.
+
+These flags never apply to `harness-lint`, `harness-gate` or
+`harness-autonomy`.
 
 ## What it does NOT defend against
 

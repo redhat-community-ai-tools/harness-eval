@@ -37,6 +37,7 @@ harness-eval harness-review . --provider gemini     # LLM-based rubric review (r
 harness-eval harness-review . --provider openai --base-url https://llm.example/v1 --model my-model   # any OpenAI-compatible server
 harness-eval harness-security .                     # policy + heuristic security rules, YARA
 harness-eval harness-security . --cve               # add networked OSV vulnerability lookup
+harness-eval harness-security . --verify-secrets    # check if literal secrets are live (each sent only to its issuer)
 harness-eval harness-security . --review            # security scan + LLM semantic review (requires [llm] extra)
 harness-eval harness-security . --fail-on-warning   # exit code 1 on any security finding
 harness-eval harness-security . --since origin/main # only findings added since a git ref (also on harness-gate)
