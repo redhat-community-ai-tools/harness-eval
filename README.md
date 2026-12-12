@@ -13,6 +13,66 @@ Cursor, Copilot, Gemini CLI, Codex, OpenCode, Windsurf, Cline, fullsend),
 builds one component graph across them, and runs 97 deterministic rules
 against it. No LLM, no network, same answer every run.
 
+## Start here
+
+Needs Python 3.11 or newer.
+
+```bash
+pip install harness-eval          # or skip the install: uvx harness-eval harness-lint .
+cd your-project                   # any repository with agent configuration in it
+harness-eval harness-lint .       # a report on the whole setup; changes nothing
+```
+
+Then pick the command by the question you have:
+
+| Your question | Run | The answer |
+|---------------|-----|------------|
+| How healthy is my agent setup? | `harness-eval harness-lint .` | A report per component with a `Fix:` line on each finding, plus the token budget. Add `--all` to run every rule. |
+| Is this skill safe to install? | `harness-eval harness-security <folder, Git URL or zip>` | `Risk Assessment: SAFE`, `CAUTION` or `UNSAFE`, and the findings a reviewer should read. |
+| Is the configuration broken? | `harness-eval harness-gate .` | Only defects that can be decided from the files. Exit 1 if there is one, so it fits a CI step. |
+| Can this change merge without a person? | `harness-eval harness-autonomy . --since origin/main` | `PASS`, `FAIL` or `REVIEW_REQUIRED` (exit 0, 1, 2) with the evidence behind it. |
+| What does a rule check? | `harness-eval rules` | The catalog. Each rule has an example in [`docs/rules-reference.md`](docs/rules-reference.md). |
+
+A finding looks like this (`harness-lint` on a skill that is too long):
+
+```
+Summary: 2 warnings
+Top issues:
+  1. [WARNING] content/token-budget in .claude/skills/api-guide/SKILL.md:1
+...
+    api-guide                                2 warnings
+        WARNING  token-budget: Skill body is 13739 tokens — computed budget is 5000 (25000 / 5 concurrent, ceiling 5000)
+                 Fix: Split the skill into smaller focused skills, or trim low-value content.
+```
+
+- `content/token-budget` is the rule id. Look it up in the
+  [rules reference](docs/rules-reference.md), and use it to
+  [suppress or accept](#handling-findings) the finding.
+- `SKILL.md:1` is the file and the line.
+- `FAIL` is an error to fix, `WARNING` is something to review, `PASS` means
+  the rule ran and found nothing.
+- `Fix:` says what to change.
+
+More to try:
+
+```bash
+harness-eval harness-security .     # the security read
+harness-eval harness-autonomy .     # the merge decision
+harness-eval rules --effect block   # what counts as a defect
+
+# check a skill before you install it: a Git URL or a zip
+harness-eval harness-security https://github.com/owner/repo --subdir skills/pdf
+harness-eval harness-security my-skill.zip
+```
+
+New to harness-eval? The [hands-on demo](demo/README.md) has example skills and
+setups, some broken on purpose, to scan in five minutes.
+[`demo/YOUR-PROJECT.md`](demo/YOUR-PROJECT.md) is the same walk-through on your
+own files. It is also available as a [GitHub Action, Tekton Task, Claude Code
+plugin, Cursor commands and pre-commit hook](docs/INSTALL.md).
+
+## What a finding means
+
 Every rule declares what a finding **means**, and that is the only thing the
 commands select on:
 
@@ -24,6 +84,9 @@ commands select on:
 | `advice` | Quality. Nothing gates on it. | a vague description; redundant guidance; token budget |
 
 ## Four commands
+
+The same four commands as above, stated exactly: which rules each one runs
+and what its exit code is.
 
 | Command | Asks | Runs | Exit code |
 |---------|------|------|-----------|
@@ -37,19 +100,20 @@ OpenAI-compatible endpoint), `rules` (list and filter the catalog),
 `baseline`, `doctor` and `schema` (print the JSON Schema of a command's JSON
 output).
 
-## Quick start
+## Using it in an auto-merge policy (ADLC)
 
-```bash
-pip install harness-eval
-harness-eval harness-autonomy .     # the merge decision
-harness-eval harness-security .     # the security read
-harness-eval harness-lint .         # the quality report
-harness-eval rules --effect block   # what counts as a defect
+An agent-driven development lifecycle merges some changes without a human in
+the loop. The policy that decides which ones needs evidence it can trust, and
+a configuration check is one of three kinds of deterministic evidence it
+should have:
 
-# check a skill before you install it: a Git URL or a zip
-harness-eval harness-security https://github.com/owner/repo --subdir skills/pdf
-harness-eval harness-security my-skill.zip
-```
+| Evidence | Question | Who produces it |
+|----------|----------|-----------------|
+| Repository preconditions | Does this repo have branch protection, required checks, CODEOWNERS? | the forge, checked once |
+| Facts about the change | Is CI green on this exact SHA? Does the diff touch a protected path? Is a reviewer thread still open? | the CI system, every change |
+| **Configuration health** | **Does the agent configuration this change ships actually work, and did the change widen any trust boundary?** | **`harness-autonomy`, every change** |
+
+`harness-autonomy` is built to be that third input, and nothing more. A run prints:
 
 ```
 harness-autonomy: my-repo
@@ -67,26 +131,7 @@ Evidence:
   fingerprint: 3f9c...   revision: 7b1e2d...   rules digest: a41c...
 ```
 
-Also available as a [GitHub Action, Tekton Task, Claude Code plugin, Cursor
-commands and pre-commit hook](docs/INSTALL.md).
-
-New to harness-eval? The [hands-on demo](demo/README.md) has example skills and
-setups, some broken on purpose, to scan in five minutes.
-
-## Using it in an auto-merge policy (ADLC)
-
-An agent-driven development lifecycle merges some changes without a human in
-the loop. The policy that decides which ones needs evidence it can trust, and
-a configuration check is one of three kinds of deterministic evidence it
-should have:
-
-| Evidence | Question | Who produces it |
-|----------|----------|-----------------|
-| Repository preconditions | Does this repo have branch protection, required checks, CODEOWNERS? | the forge, checked once |
-| Facts about the change | Is CI green on this exact SHA? Does the diff touch a protected path? Is a reviewer thread still open? | the CI system, every change |
-| **Configuration health** | **Does the agent configuration this change ships actually work, and did the change widen any trust boundary?** | **`harness-autonomy`, every change** |
-
-`harness-autonomy` is built to be that third input, and nothing more:
+What it holds to:
 
 - **Only facts.** It runs `block` and `policy` rules at gating or provisional
   tier. A pattern match, a taint path or a style judgment never enters it. The
@@ -322,6 +367,22 @@ message: "Found '{{label}}' on line {{line}}"
 Patterns are case-insensitive. Regexes longer than 256 characters or with
 nested unbounded quantifiers are skipped. For anything beyond a regex, write a
 Python rule (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+
+## Documentation
+
+| You want to | Read |
+|-------------|------|
+| Try it on examples in five minutes | [`demo/README.md`](demo/README.md) |
+| Run it on your own skills and setup | [`demo/YOUR-PROJECT.md`](demo/YOUR-PROJECT.md) |
+| Install it as a GitHub Action, Tekton Task, plugin, Cursor commands or pre-commit hook; see every CLI option | [`docs/INSTALL.md`](docs/INSTALL.md) |
+| Run it in OpenShift Pipelines | [`docs/openshift.md`](docs/openshift.md) |
+| Use the Claude Code plugin for a written review | [`demo/PLUGIN.md`](demo/PLUGIN.md) |
+| Look up a rule: what it checks, an example, how it detects | [`docs/rules-reference.md`](docs/rules-reference.md) |
+| Understand effect, tier and scope, and how a rule is promoted | [`docs/rule-taxonomy.md`](docs/rule-taxonomy.md) |
+| Parse the JSON output from a script or a policy engine | [`docs/json-output.md`](docs/json-output.md) |
+| Decide whether it is safe to run on untrusted files | [`docs/how-can-you-know-its-safe-to-use-this-tool.md`](docs/how-can-you-know-its-safe-to-use-this-tool.md), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) |
+| Add a rule or support another assistant | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| See what changed in a release | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ## Contributing and history
 
