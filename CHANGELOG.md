@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Pre-commit hooks now trigger on `.harness-eval/` custom-rules
+  directory changes. Previously, commits modifying only files under
+  `.harness-eval/` silently bypassed all four hooks.
+
 ## [8.3.0] - 2026-12-12
 
 ### Added
