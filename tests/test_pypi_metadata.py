@@ -74,9 +74,8 @@ class TestLongDescription:
     def test_links_pinned_to_version(self) -> None:
         """Rewritten links must contain /blob/v<version>/ for the current version."""
         text = _render_readme()
-        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        m = re.search(r'^version\s*=\s*"(.+?)"', pyproject, re.MULTILINE)
-        assert m, "Could not find version in pyproject.toml"
-        version = m.group(1)
+        pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        pyproject = tomllib.loads(pyproject_text)
+        version = pyproject["project"]["version"]
         tag = f"/blob/v{version}/"
         assert tag in text, f"Expected rewritten links to contain '{tag}', but it was not found"
