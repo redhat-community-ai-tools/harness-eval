@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -13,19 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def _parse_pyproject_urls() -> dict[str, str]:
     """Return the [project.urls] table from pyproject.toml."""
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    urls: dict[str, str] = {}
-    in_urls = False
-    for line in text.splitlines():
-        if line.strip() == "[project.urls]":
-            in_urls = True
-            continue
-        if in_urls:
-            if line.startswith("["):
-                break
-            match = re.match(r'^(\w+)\s*=\s*"(.+)"', line)
-            if match:
-                urls[match.group(1)] = match.group(2)
-    return urls
+    pyproject = tomllib.loads(text)
+    return pyproject["project"]["urls"]
 
 
 class TestProjectUrls:
@@ -45,7 +35,7 @@ class TestProjectUrls:
 
 
 # Pattern that matches a Markdown link whose target is relative (not http(s)).
-_RELATIVE_LINK_RE = re.compile(r"\]\((?!https?://)[^)]+\)")
+_RELATIVE_LINK_RE = re.compile(r"\]\((?!https?://)(?!#)[^)]+\)")
 
 
 def _render_readme() -> str:
@@ -61,14 +51,8 @@ def _render_readme() -> str:
     except ImportError:
         pytest.skip("hatch-fancy-pypi-readme not installed")
 
-    # Load the pyproject.toml config using the same loader the build uses
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        import tomli as tomllib  # type: ignore[no-redef]
-
-    pyproject_text = (ROOT / "pyproject.toml").read_bytes()
-    pyproject = tomllib.loads(pyproject_text.decode("utf-8"))
+    pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    pyproject = tomllib.loads(pyproject_text)
     cfg = pyproject["tool"]["hatch"]["metadata"]["hooks"]["fancy-pypi-readme"]
     config = load_and_validate_config(cfg)
 
