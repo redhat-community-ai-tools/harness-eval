@@ -8,6 +8,11 @@ All notable changes to this project will be documented in this file.
 - Pre-commit hooks now trigger on `.harness-eval/` custom-rules
   directory changes. Previously, commits modifying only files under
   `.harness-eval/` silently bypassed all four hooks.
+- PyPI page now shows project links (Homepage, Documentation,
+  Changelog, Issues), Python version classifiers, and a long
+  description with working absolute links pinned to the release
+  tag. Previously `[project.urls]` was missing, classifiers were
+  empty, and all 28 relative README links led nowhere on PyPI.
 
 ## [8.3.0] - 2026-12-12
 
