@@ -17,7 +17,8 @@
       \.github/hooks/|\.github/copilot/|
       \.vscode/mcp\.json|
       \.mcp\.json|
-      opencode\.jsonc?$|codex\.json$
+      opencode\.jsonc?$|codex\.json$|
+      \.harness-eval/
     )
   stages: [pre-commit]
 
@@ -40,7 +41,8 @@
       \.github/hooks/|\.github/copilot/|
       \.vscode/mcp\.json|
       \.mcp\.json|
-      opencode\.jsonc?$|codex\.json$
+      opencode\.jsonc?$|codex\.json$|
+      \.harness-eval/
     )
   stages: [pre-commit]
 
@@ -63,7 +65,8 @@
       \.github/hooks/|\.github/copilot/|
       \.vscode/mcp\.json|
       \.mcp\.json|
-      opencode\.jsonc?$|codex\.json$
+      opencode\.jsonc?$|codex\.json$|
+      \.harness-eval/
     )
   stages: [pre-commit]
 
@@ -86,6 +89,7 @@
       \.github/hooks/|\.github/copilot/|
       \.vscode/mcp\.json|
       \.mcp\.json|
-      opencode\.jsonc?$|codex\.json$
+      opencode\.jsonc?$|codex\.json$|
+      \.harness-eval/
     )
   stages: [pre-commit]

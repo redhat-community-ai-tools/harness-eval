@@ -148,6 +148,31 @@ def test_hook_pattern_covers_all_discoverer_paths(tmp_path: Path) -> None:
     )
 
 
+def test_harness_eval_dir_matches_hook_pattern() -> None:
+    """The .harness-eval/ custom-rules directory must match the hook regex."""
+    pattern = _hook_pattern()
+    assert pattern.search(".harness-eval/rules/custom.yaml")
+    assert pattern.search(".harness-eval/rules/security/block-exec.yaml")
+
+
+def test_ordinary_files_do_not_match_hook_pattern() -> None:
+    """Normal source, doc, and CI files must not trigger the hooks."""
+    pattern = _hook_pattern()
+    non_matching = [
+        "src/app.py",
+        "README.md",
+        ".github/workflows/ci.yml",
+        "docs/README.md",
+        "src/main.py",
+        "package.json",
+        "Makefile",
+        ".gitignore",
+        "tests/test_foo.py",
+    ]
+    for path in non_matching:
+        assert not pattern.search(path), f"{path!r} should not match"
+
+
 def test_all_hooks_share_the_same_pattern() -> None:
     """Every hook in .pre-commit-hooks.yaml must use the same files pattern."""
     hooks = yaml.safe_load(HOOKS_FILE.read_text())
