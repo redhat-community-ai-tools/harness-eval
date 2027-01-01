@@ -172,7 +172,7 @@ def lint_rules(preset: str = "recommended", *, everything: bool = False) -> dict
     return select_rules(effects=("advice",), base=base)
 
 
-_TOKEN_BUDGET_RULE = "content/token-budget"
+_TOKEN_BUDGET_RULE = "content/token-budget"  # nosec B105 — rule ID, not a password
 
 
 def with_skill_token_budget(rules: Mapping[str, Any], budget: int | None) -> dict[str, Any]:

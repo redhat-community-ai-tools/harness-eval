@@ -363,7 +363,9 @@ class McpUnpinnedPackage:
 
             all_parts = [command] + [str(a) for a in args]
             for parts in _unwrap(all_parts):
-                self._check_command(context, loc, server_name, parts, shell=parts != all_parts)
+                self._check_command(  # nosec B604 — not subprocess; shell is a domain flag
+                    context, loc, server_name, parts, shell=parts != all_parts
+                )
 
     def _check_command(
         self, context: RuleContext, loc: Location, server: str, parts: list[str], *, shell: bool
