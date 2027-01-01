@@ -122,7 +122,19 @@ A minimal wiring, as a GitHub Actions step:
   with:
     autonomy-policy: .harness-eval/autonomy-policy.yaml   # optional
     autonomy-allow-review: "false"   # REVIEW_REQUIRED fails the step; set "true" to let a human gate it instead
+    show-suppressed: "true"          # inline evaluator-ignore comments cannot change the verdict
 ```
+
+`show-suppressed` matters for auto-merge. Without it, a contributor can
+add an inline `<!-- evaluator-ignore: rule/id -->` comment to a scanned
+file and hide a `policy` finding, turning a `REVIEW_REQUIRED` verdict
+into `PASS` with no human in the loop. Setting `show-suppressed: "true"`
+makes those suppressed findings count toward the verdict, so the inline
+comment cannot silently weaken the gate. The flag is passed to
+`harness-autonomy`, `harness-security` and `harness-lint`. If your
+instruction files are already protected by CODEOWNERS or an equivalent
+review requirement, suppression edits require approval anyway and the
+flag is optional.
 
 For a check that feeds an auto-merge decision, pinning by commit SHA
 (e.g. `@<full-sha>`) is the strictest option because a tag can be

@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Document the `show-suppressed` Action input in the auto-merge
+  example (`docs/auto-merge.md`) and the Action options table
+  (`docs/INSTALL.md`). Without it, an inline `evaluator-ignore`
+  comment can hide a `policy` finding and turn `REVIEW_REQUIRED`
+  into `PASS` in auto-merge flows.
+
 ### Fixed
 - Pre-commit hooks now trigger on `.harness-eval/` custom-rules
   directory changes. Previously, commits modifying only files under
