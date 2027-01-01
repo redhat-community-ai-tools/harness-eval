@@ -33,6 +33,16 @@ PLUGIN_MANIFESTS = [
     ROOT / ".claude-plugin" / "plugin.json",
 ]
 
+# Patterns for version pins in docs and demo files.
+# Action references:  harness-eval@vX.Y.Z  (note the leading "v")
+_ACTION_PIN_RE = re.compile(r"(harness-eval@v)\d+\.\d+\.\d+")
+# uvx pin:            uvx harness-eval@X.Y.Z  (no leading "v")
+_UVX_PIN_RE = re.compile(r"(uvx harness-eval@)\d+\.\d+\.\d+")
+# Prose pins in demo/README.md:
+#   "version X.Y.Z"  and  "harness-eval X.Y.Z"
+_DEMO_VERSION_RE = re.compile(r"(harness-eval,? version )\d+\.\d+\.\d+")
+_DEMO_MADE_RE = re.compile(r"(harness-eval )\d+\.\d+\.\d+")
+
 
 def read_current_version() -> str:
     text = PYPROJECT.read_text()
@@ -170,7 +180,59 @@ def update_plugin_manifests(new_version: str, dry_run: bool) -> None:
         manifest.write_text(updated)
 
 
-def git_commit_and_tag(new_version: str, dry_run: bool) -> None:
+def _doc_pin_files(root: Path) -> list[Path]:
+    """Return doc/demo files that may contain version pins."""
+    files: list[Path] = []
+    readme = root / "README.md"
+    if readme.exists():
+        files.append(readme)
+    docs_dir = root / "docs"
+    if docs_dir.is_dir():
+        files.extend(sorted(docs_dir.glob("*.md")))
+    demo_dir = root / "demo"
+    if demo_dir.is_dir():
+        for pattern in ("*.md", "*.sh"):
+            files.extend(sorted(demo_dir.glob(pattern)))
+    return files
+
+
+def update_doc_pins(new_version: str, dry_run: bool, *, root: Path | None = None) -> list[Path]:
+    """Rewrite harness-eval version pins in docs and demo files.
+
+    Returns the list of files that were (or would be) changed.
+    """
+    base = root if root is not None else ROOT
+    changed: list[Path] = []
+    demo_dir = base / "demo"
+
+    for path in _doc_pin_files(base):
+        text = path.read_text(encoding="utf-8")
+        updated = _ACTION_PIN_RE.sub(rf"\g<1>{new_version}", text)
+        updated = _UVX_PIN_RE.sub(rf"\g<1>{new_version}", updated)
+
+        # Prose version pins only appear in demo/ files; applying
+        # them to docs/ would rewrite historical references like
+        # "harness-eval 8.1.0 and earlier" in json-output.md.
+        if demo_dir.is_dir() and path.is_relative_to(demo_dir):
+            updated = _DEMO_VERSION_RE.sub(rf"\g<1>{new_version}", updated)
+            updated = _DEMO_MADE_RE.sub(rf"\g<1>{new_version}", updated)
+
+        if updated != text:
+            changed.append(path)
+            if dry_run:
+                rel = path.relative_to(base)
+                print(f"  [dry-run] Would update version pins in {rel}")
+            else:
+                path.write_text(updated, encoding="utf-8")
+
+    return changed
+
+
+def git_commit_and_tag(
+    new_version: str,
+    dry_run: bool,
+    extra_files: list[Path] | None = None,
+) -> None:
     tag = f"v{new_version}"
     msg = f"release: {tag}"
 
@@ -185,6 +247,8 @@ def git_commit_and_tag(new_version: str, dry_run: bool) -> None:
     for manifest in PLUGIN_MANIFESTS:
         if manifest.exists():
             files_to_add.append(str(manifest))
+    for extra in extra_files or []:
+        files_to_add.append(str(extra))
 
     subprocess.run(
         ["git", "add", *files_to_add],
@@ -243,16 +307,23 @@ def main() -> None:
     print("5. Updating plugin manifests...")
     update_plugin_manifests(new_version, args.dry_run)
 
+    print("6. Updating doc and demo version pins...")
+    doc_changed = update_doc_pins(new_version, args.dry_run)
+
     if not changelog_updated and not args.dry_run:
         print("\n  Warning: No changelog entries moved. Consider adding entries before releasing.")
 
     if not args.no_commit:
-        print("6. Committing and tagging...")
-        git_commit_and_tag(new_version, args.dry_run)
+        print("7. Committing and tagging...")
+        git_commit_and_tag(new_version, args.dry_run, extra_files=doc_changed)
     else:
-        print("6. Skipping git commit/tag (--no-commit).")
+        print("7. Skipping git commit/tag (--no-commit).")
 
     print("\nDone.")
+    print(
+        "\nReminder: demo/results/*.txt contain the version string."
+        " Run `sh demo/regenerate.sh` to refresh them."
+    )
 
 
 if __name__ == "__main__":
