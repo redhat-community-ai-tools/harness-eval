@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- `harness-security` now automatically enables `--show-suppressed` for
+  URL and `.zip` targets so a downloaded skill cannot hide its own
+  findings with inline suppression comments. Exit codes from
+  `--fail-on-error` and `--fail-on-warning` may change for these
+  targets when suppressed findings are present.
+
 ### Fixed
 - Pre-commit hooks now trigger on `.harness-eval/` custom-rules
   directory changes. Previously, commits modifying only files under

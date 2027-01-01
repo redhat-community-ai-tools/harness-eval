@@ -39,7 +39,8 @@ def show_suppressed_option(func: _F) -> _F:
         is_flag=True,
         help=(
             "Also report findings that evaluator-ignore comments in the scanned files "
-            "suppressed, marked as suppressed. They then count toward the exit code."
+            "suppressed, marked as suppressed. They then count toward the exit code. "
+            "harness-security enables this automatically for URL and zip targets."
         ),
     )(func)
 

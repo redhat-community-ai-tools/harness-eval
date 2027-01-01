@@ -149,6 +149,11 @@ restricted:
   `--fail-on-*`, `--enforce strict` and the `harness-autonomy` verdict. A
   reviewer or CI job that does not trust the scanned files to waive their own
   findings passes this flag. Without it, exit codes are unchanged.
+- **`harness-security` enables `--show-suppressed` automatically for fetched
+  targets** (an `https://` URL or a `.zip` file, including a local `.zip`).
+  A downloaded skill could suppress its own findings with inline comments;
+  treating them as visible by default closes this bypass. A skill downloaded
+  by hand and scanned as a local directory still needs `--show-suppressed`.
 
 **Trust assumption:** for non-block rules, an inline suppression is trusted
 when the file is reviewed by a human before merge. In an auto-merge flow

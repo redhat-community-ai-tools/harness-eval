@@ -77,6 +77,12 @@ terminal, `"suppressed": true` in JSON, and carry an `inSource` suppression in
 SARIF. With this flag they also count toward `--fail-on-*`,
 `--enforce strict` and the autonomy verdict.
 
+`harness-security` enables `--show-suppressed` automatically when the target
+is a URL or a `.zip` file (including a local `.zip`), because a downloaded
+skill could suppress its own findings. A skill downloaded by hand and scanned
+as a local directory still needs `--show-suppressed` to see suppressed
+findings.
+
 ## Start from a baseline
 
 When you add harness-eval to a project that already has findings, you can

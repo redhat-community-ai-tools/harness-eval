@@ -29,7 +29,7 @@ about the same files, so you pick the command by what you want to know.
 |---------|------|------|-----------|
 | `harness-autonomy` | Can this change merge without a person? | `block` + `policy` rules that have passed the corpus. Never a heuristic. | 0 PASS, 1 FAIL, 2 REVIEW_REQUIRED, 64 usage error, 70 internal error |
 | `harness-gate` | Is the configuration broken? | `block` rules at gating tier (`--include-provisional` adds the rest) | 1 on any error or warning |
-| `harness-security` | What should a security reviewer read? | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup, secret verification and LLM review | 0 unless `--fail-on-*` |
+| `harness-security` | What should a security reviewer read? | `policy` + `signal` rules, security `block` rules, YARA, optional OSV lookup, secret verification and LLM review. Suppressed findings are automatically shown for URL and zip targets. | 0 unless `--fail-on-*` |
 | `harness-lint` | How healthy is the setup? | `advice` rules plus system analysis (token budget, triggers, dependencies). `--all` runs every rule. | 0 unless `--fail-on-*` |
 
 `harness-lint --all` runs every rule instead of the advice rules only. The

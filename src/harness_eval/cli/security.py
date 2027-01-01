@@ -24,6 +24,7 @@ from harness_eval.cli._helpers import (
 )
 from harness_eval.cli._target import (
     ScanTargetType,
+    is_remote_target,
     open_target,
     reject_for_fetched_target,
     relabel_results,
@@ -524,6 +525,12 @@ def eval_setup_security(
 
     limits = scan_limits_from(max_file_bytes, max_total_bytes, max_files, max_depth)
     reject_for_fetched_target(path, since=since_ref, verify_secrets=verify_secrets)
+    # A fetched target (URL or zip) could suppress its own findings with
+    # inline comments.  Behave as if --show-suppressed was passed so the
+    # risk level, exit codes and JSON output all reflect the suppressed
+    # findings.
+    if is_remote_target(path):
+        show_suppressed = True
     target = open_target(path, subdir, limits)
     setup = discover_setup(
         name=target.setup_name,
